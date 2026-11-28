@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { FileUp, Users } from "lucide-react";
+import { BookMarked, FileUp, Users } from "lucide-react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { useAuthStore } from "@/auth/authStore";
 import { Spinner } from "@/components/ui/spinner";
@@ -7,19 +7,21 @@ import { cn } from "@/lib/utils";
 
 const AdminUsers = lazy(() => import("./AdminUsers"));
 const AdminImports = lazy(() => import("./AdminImports"));
+const AdminContent = lazy(() => import("./AdminContent"));
 
 const TABS = [
   { value: "users", label: "Users", icon: Users },
+  { value: "content", label: "Content", icon: BookMarked },
   { value: "imports", label: "Imports", icon: FileUp },
 ] as const;
 
 type Tab = (typeof TABS)[number]["value"];
 
-/** Admin tools: user management and document imports. Other users are sent back to the library. */
+/** Admin tools: users, official content, and document imports. Other users are sent back to the library. */
 export default function AdminSection() {
   const admin = useAuthStore((state) => state.user?.admin ?? false);
   const [params, setParams] = useSearchParams();
-  const tab: Tab = params.get("tab") === "imports" ? "imports" : "users";
+  const tab: Tab = TABS.find((t) => t.value === params.get("tab"))?.value ?? "users";
 
   if (!admin) return <Navigate to="/library" replace />;
 
@@ -28,7 +30,7 @@ export default function AdminSection() {
       <header className="space-y-1 border-b border-slate-200 pb-3">
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-600">Admin</p>
         <h2 className="text-2xl font-semibold tracking-tight text-slate-900 md:text-3xl">
-          {tab === "users" ? "Users" : "Imports"}
+          {TABS.find((t) => t.value === tab)?.label}
         </h2>
       </header>
 
@@ -57,7 +59,7 @@ export default function AdminSection() {
           </div>
         }
       >
-        {tab === "users" ? <AdminUsers /> : <AdminImports />}
+        {tab === "users" ? <AdminUsers /> : tab === "content" ? <AdminContent /> : <AdminImports />}
       </Suspense>
     </div>
   );

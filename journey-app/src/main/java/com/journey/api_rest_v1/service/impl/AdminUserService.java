@@ -30,6 +30,10 @@ import com.journey.api_rest_v1.service.AuthService.ClientInfo;
  * User management for admins: finding users, blocking and unblocking them, and emailing them a password reset
  * link. Blocking signs the user out everywhere at once (every session and access token is revoked); sign-in,
  * refresh, and password reset already refuse blocked accounts.
+ *
+ * <p>The head admin (the seeded "admin" account) alone grants and removes admin rights and blocks other admins.
+ * Nobody can block the head admin or take its admin rights. Who is the head admin is read from the database, not
+ * the access token, so it cannot go stale.</p>
  */
 @Service
 public class AdminUserService {
@@ -40,7 +44,7 @@ public class AdminUserService {
     public enum Status { ALL, ACTIVE, BLOCKED, ADMIN }
 
     private static final String LIST_SQL = """
-            SELECT u.id, u.display_name, u.email, u.is_admin, u.disabled_at, u.last_login_at, u.created_at,
+            SELECT u.id, u.display_name, u.email, u.is_admin, u.is_head_admin, u.disabled_at, u.last_login_at, u.created_at,
                    p.provider_subject AS username, (p.id IS NOT NULL) AS has_password,
                    COUNT(*) OVER () AS total
             FROM users u
@@ -107,6 +111,13 @@ public class AdminUserService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot block your own account");
         }
         User user = find(userId);
+        if (user.isHeadAdmin()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "The head admin cannot be blocked");
+        }
+        if (user.isAdmin() && !find(adminId).isHeadAdmin()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Only the head admin can block another admin; ask them, or have them remove the admin rights first");
+        }
         if (user.getDisabledAt() == null) {
             OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
             user.setDisabledAt(now);
@@ -117,10 +128,38 @@ public class AdminUserService {
         return one(userId);
     }
 
+    /**
+     * Grants or removes admin rights (head admin only). The user's current access tokens are revoked so the change
+     * applies at once: their next request refreshes the session and gets a token with the new rights, without
+     * signing them out.
+     */
+    @Transactional
+    public AdminUserDto setAdmin(UUID actorId, UUID userId, boolean admin) {
+        if (!find(actorId).isHeadAdmin()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the head admin can grant or remove admin rights");
+        }
+        User user = find(userId);
+        if (user.isHeadAdmin()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The head admin always keeps admin rights");
+        }
+        if (admin && user.getDisabledAt() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This account is blocked; unblock it first");
+        }
+        if (user.isAdmin() != admin) {
+            user.setAdmin(admin);
+            accessTokens.revokeAllForUser(userId, OffsetDateTime.now(ZoneOffset.UTC));
+        }
+        return one(userId);
+    }
+
     /** Lets the user sign in again (they sign in afresh; their old sessions stay ended). */
     @Transactional
-    public AdminUserDto unblock(UUID userId) {
-        find(userId).setDisabledAt(null);
+    public AdminUserDto unblock(UUID adminId, UUID userId) {
+        User user = find(userId);
+        if (user.isAdmin() && !find(adminId).isHeadAdmin()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the head admin can unblock another admin");
+        }
+        user.setDisabledAt(null);
         return one(userId);
     }
 
@@ -154,6 +193,7 @@ public class AdminUserService {
                 rs.getString("display_name"),
                 email,
                 rs.getBoolean("is_admin"),
+                rs.getBoolean("is_head_admin"),
                 rs.getObject("disabled_at", OffsetDateTime.class),
                 rs.getObject("last_login_at", OffsetDateTime.class),
                 rs.getObject("created_at", OffsetDateTime.class),

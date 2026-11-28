@@ -6,8 +6,8 @@ import type { FormProps } from "./FormKit";
 import { Area, Check, Chips, ContentFormModal, Num, Row, Select, Text } from "./FormKit";
 import { orNull } from "./orNull";
 
-/** Create or edit one of the campaign's powers. */
-export default function PowerForm({ campaignId, initial, onDone, onClose }: FormProps<Power>) {
+/** Create or edit a power of the content source. */
+export default function PowerForm({ sourceId, initial, onDone, onClose }: FormProps<Power>) {
   const [name, setName] = useState(initial?.name ?? "");
   const [lvl, setLvl] = useState<number | null>(initial?.lvl ?? 1);
   const [type, setType] = useState<PowerType | "">(initial?.type ?? "Utility");
@@ -33,7 +33,7 @@ export default function PowerForm({ campaignId, initial, onDone, onClose }: Form
     <ContentFormModal
       kind="powers"
       singular="power"
-      campaignId={campaignId}
+      sourceId={sourceId}
       editingId={initial?.id ?? null}
       name={name}
       onDone={onDone}

@@ -1,26 +1,38 @@
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, ExternalLink, Link2, Plus, Trash2, X } from "lucide-react";
 import { Link } from "react-router-dom";
+import type { RulesScope } from "@/apis/ruleWritingApi";
 import {
   addChapter,
   createBook,
   deleteBook,
-  listCampaignBooks,
+  listBooks,
   removeChapter,
   reorderChapters,
   saveChapter,
   updateBook,
-} from "@/apis/campaignApi";
+} from "@/apis/ruleWritingApi";
 import { getRuleBooks, getRuleChapter } from "@/apis/rulesApi";
 import type { RuleBook } from "@/models/Rules";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog, EmptyNote, Fab, Modal, Panel, PrimaryButton, SecondaryButton, inputClass } from "../../characters/editor/ui";
-import { useCampaign } from "../campaignStore";
 import { Area, Text } from "../forms/FormKit";
 
-/** The campaign's own rule books: books, their chapters, and the chapter editor. */
-export default function RulesTab() {
-  const campaign = useCampaign();
+/**
+ * One content source's own rule books (a campaign's, or an official source's for admins): the books, their
+ * chapters, and the chapter editor.
+ */
+export default function RulesTab({
+  scope,
+  eyebrow,
+  intro,
+  fabClassName = "bottom-24",
+}: {
+  scope: RulesScope;
+  eyebrow: string;
+  intro: string;
+  fabClassName?: string;
+}) {
   const [books, setBooks] = useState<RuleBook[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [bookId, setBookId] = useState<string | null>(null);
@@ -28,19 +40,19 @@ export default function RulesTab() {
   const [creating, setCreating] = useState(false);
 
   const reload = () =>
-    listCampaignBooks(campaign.id)
+    listBooks(scope)
       .then(setBooks)
       .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Could not load the rules"));
   useEffect(() => {
     void reload();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [campaign.id]);
+  }, [scope.base]);
 
   const book = books?.find((b) => b.id === bookId) ?? null;
   const replaceBook = (updated: RuleBook) => setBooks((list) => list?.map((b) => (b.id === updated.id ? updated : b)) ?? null);
 
   if (book && chapterId) {
-    return <ChapterEditor key={chapterId} bookId={book.id} chapterId={chapterId} onBack={() => {
+    return <ChapterEditor key={chapterId} scope={scope} bookId={book.id} chapterId={chapterId} onBack={() => {
       setChapterId(null);
       void reload();
     }} />;
@@ -48,6 +60,7 @@ export default function RulesTab() {
   if (book) {
     return (
       <BookView
+        scope={scope}
         book={book}
         onBack={() => setBookId(null)}
         onChanged={replaceBook}
@@ -63,9 +76,9 @@ export default function RulesTab() {
   return (
     <div className="space-y-3">
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-600">Campaign content</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-600">{eyebrow}</p>
         <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Rules</h2>
-        <p className="text-sm text-slate-600">House rules and setting books for this campaign. Players read them in the library reader.</p>
+        <p className="text-sm text-slate-600">{intro}</p>
       </div>
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       {books?.length === 0 && <EmptyNote>No rule books yet. Tap + to start one.</EmptyNote>}
@@ -86,12 +99,12 @@ export default function RulesTab() {
           </li>
         ))}
       </ul>
-      <Fab label="New rule book" onClick={() => setCreating(true)} className="bottom-24" />
+      <Fab label="New rule book" onClick={() => setCreating(true)} className={fabClassName} />
       {creating && (
         <BookModal
           onClose={() => setCreating(false)}
           onSave={async (title, description) => {
-            const created = await createBook(campaign.id, title, description);
+            const created = await createBook(scope, title, description);
             setCreating(false);
             await reload();
             setBookId(created.id);
@@ -131,14 +144,14 @@ function BookModal({ book, onSave, onClose }: { book?: RuleBook; onSave: (title:
   );
 }
 
-function BookView({ book, onBack, onChanged, onDeleted, onOpenChapter }: {
+function BookView({ scope, book, onBack, onChanged, onDeleted, onOpenChapter }: {
+  scope: RulesScope;
   book: RuleBook;
   onBack: () => void;
   onChanged: (book: RuleBook) => void;
   onDeleted: () => void;
   onOpenChapter: (chapterId: string) => void;
 }) {
-  const campaign = useCampaign();
   const [error, setError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<"edit" | "new" | "link" | "delete" | null>(null);
   const [newTitle, setNewTitle] = useState("");
@@ -149,7 +162,7 @@ function BookView({ book, onBack, onChanged, onDeleted, onOpenChapter }: {
     const order = chapters.map((c) => c.id);
     const [moved] = order.splice(index, 1);
     order.splice(index + by, 0, moved);
-    void run(() => reorderChapters(campaign.id, book.id, order));
+    void run(() => reorderChapters(scope, book.id, order));
   };
 
   return (
@@ -174,7 +187,7 @@ function BookView({ book, onBack, onChanged, onDeleted, onOpenChapter }: {
         ) : (
           <ul className="divide-y divide-slate-100">
             {chapters.map((c, i) => {
-              const own = c.contentSourceName === campaign.name;
+              const own = c.contentSourceName === scope.sourceName;
               return (
                 <li key={c.id} className="flex items-center gap-2 py-2">
                   <button type="button" disabled={!own} onClick={() => onOpenChapter(c.id)} className="min-w-0 flex-1 text-left disabled:cursor-default">
@@ -187,7 +200,7 @@ function BookView({ book, onBack, onChanged, onDeleted, onOpenChapter }: {
                   <button type="button" aria-label="Move down" disabled={i === chapters.length - 1} onClick={() => move(i, 1)} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30">
                     <ArrowDown size={15} />
                   </button>
-                  <button type="button" aria-label={own ? "Delete chapter" : "Take out of the book"} onClick={() => void run(() => removeChapter(campaign.id, book.id, c.id))} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600">
+                  <button type="button" aria-label={own ? "Delete chapter" : "Take out of the book"} onClick={() => void run(() => removeChapter(scope, book.id, c.id))} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600">
                     {own ? <Trash2 size={15} /> : <X size={15} />}
                   </button>
                 </li>
@@ -205,7 +218,7 @@ function BookView({ book, onBack, onChanged, onDeleted, onOpenChapter }: {
 
       {dialog === "edit" && (
         <BookModal book={book} onClose={() => setDialog(null)} onSave={async (title, description) => {
-          onChanged(await updateBook(campaign.id, book.id, { title, description }));
+          onChanged(await updateBook(scope, book.id, { title, description }));
           setDialog(null);
         }} />
       )}
@@ -215,7 +228,7 @@ function BookView({ book, onBack, onChanged, onDeleted, onOpenChapter }: {
             <SecondaryButton onClick={() => setDialog(null)}>Cancel</SecondaryButton>
             <PrimaryButton disabled={!newTitle.trim()} onClick={() => {
               setDialog(null);
-              void run(() => addChapter(campaign.id, book.id, { title: newTitle.trim() }));
+              void run(() => addChapter(scope, book.id, { title: newTitle.trim() }));
               setNewTitle("");
             }}>Add</PrimaryButton>
           </>
@@ -226,7 +239,7 @@ function BookView({ book, onBack, onChanged, onDeleted, onOpenChapter }: {
       {dialog === "link" && (
         <LinkChapterModal exclude={new Set(book.chapters.map((c) => c.id))} onClose={() => setDialog(null)} onPick={(chapterId) => {
           setDialog(null);
-          void run(() => addChapter(campaign.id, book.id, { chapter_id: chapterId }));
+          void run(() => addChapter(scope, book.id, { chapter_id: chapterId }));
         }} />
       )}
       {dialog === "delete" && (
@@ -237,7 +250,7 @@ function BookView({ book, onBack, onChanged, onDeleted, onOpenChapter }: {
           onClose={() => setDialog(null)}
           onConfirm={() => {
             setDialog(null);
-            deleteBook(campaign.id, book.id).then(onDeleted).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Could not delete"));
+            deleteBook(scope, book.id).then(onDeleted).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Could not delete"));
           }}
         />
       )}
@@ -283,11 +296,15 @@ interface EditSection {
 }
 
 /**
- * Edits one campaign chapter: its sections in reading order, each with a heading level (the tree comes from the
+ * Edits one chapter of the source: its sections in reading order, each with a heading level (the tree comes from the
  * levels) and a markdown body. Nothing is sent until Save, which sends the whole chapter.
  */
-function ChapterEditor({ bookId, chapterId, onBack }: { bookId: string; chapterId: string; onBack: () => void }) {
-  const campaign = useCampaign();
+function ChapterEditor({ scope, bookId, chapterId, onBack }: {
+  scope: RulesScope;
+  bookId: string;
+  chapterId: string;
+  onBack: () => void;
+}) {
   const [title, setTitle] = useState("");
   const [sections, setSections] = useState<EditSection[] | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -313,7 +330,7 @@ function ChapterEditor({ bookId, chapterId, onBack }: { bookId: string; chapterI
     setSaving(true);
     setMessage(null);
     try {
-      const saved = await saveChapter(campaign.id, chapterId, {
+      const saved = await saveChapter(scope, chapterId, {
         title: title.trim(),
         sections: sections.map((s) => ({ id: s.id, title: s.title.trim() || "Untitled", level: s.level, body: s.body })),
       });

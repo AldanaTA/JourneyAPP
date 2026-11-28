@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Ban, ChevronLeft, ChevronRight, Mail, Search, ShieldCheck, Unlock } from "lucide-react";
+import { Ban, ChevronLeft, ChevronRight, Crown, Mail, Search, ShieldCheck, ShieldOff, Unlock } from "lucide-react";
 import type { AdminUser, AdminUserPage, UserStatusFilter } from "@/apis/adminApi";
-import { blockUser, listUsers, sendPasswordReset, unblockUser } from "@/apis/adminApi";
+import { blockUser, listUsers, sendPasswordReset, setUserAdmin, unblockUser } from "@/apis/adminApi";
 import { useAuthStore } from "@/auth/authStore";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,7 @@ const formatDate = (value: string | null) => (value ? new Date(value).toLocaleDa
 /** Find users, block or unblock them, and email them a password reset link. */
 export default function AdminUsers() {
   const me = useAuthStore((state) => state.user?.id);
+  const iAmHead = useAuthStore((state) => state.user?.headAdmin ?? false);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<UserStatusFilter>("ALL");
@@ -30,6 +31,7 @@ export default function AdminUsers() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmBlock, setConfirmBlock] = useState<AdminUser | null>(null);
   const [confirmReset, setConfirmReset] = useState<AdminUser | null>(null);
+  const [confirmAdmin, setConfirmAdmin] = useState<AdminUser | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   // Search once typing pauses, from the first page.
@@ -80,6 +82,15 @@ export default function AdminUsers() {
     act(user, async () => {
       replace(await unblockUser(user.id));
       setNotice(`${user.displayName} can sign in again.`);
+    });
+  const toggleAdmin = (user: AdminUser) =>
+    act(user, async () => {
+      replace(await setUserAdmin(user.id, !user.admin));
+      setNotice(
+        user.admin
+          ? `${user.displayName} is no longer an admin.`
+          : `${user.displayName} is now an admin. The admin tools appear for them the next time their app contacts the server.`,
+      );
     });
   const reset = (user: AdminUser) =>
     act(user, async () => {
@@ -150,10 +161,16 @@ export default function AdminUsers() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="truncate font-semibold text-slate-900">{user.displayName}</span>
-                      {user.admin && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-700">
-                          <ShieldCheck size={12} /> Admin
+                      {user.headAdmin ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                          <Crown size={12} /> Head admin
                         </span>
+                      ) : (
+                        user.admin && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-700">
+                            <ShieldCheck size={12} /> Admin
+                          </span>
+                        )
                       )}
                       {user.blockedAt && (
                         <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">
@@ -186,7 +203,24 @@ export default function AdminUsers() {
                     >
                       <Mail size={15} /> Reset password
                     </button>
-                    {!isMe &&
+                    {iAmHead && !user.headAdmin && !user.blockedAt && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setConfirmAdmin(user)}
+                        className={cn(
+                          "flex items-center gap-1.5 rounded-lg border bg-white px-3 py-1.5 text-sm font-semibold disabled:opacity-50",
+                          user.admin
+                            ? "border-slate-200 text-slate-700 hover:bg-slate-50"
+                            : "border-violet-200 text-violet-700 hover:bg-violet-50",
+                        )}
+                      >
+                        {user.admin ? <ShieldOff size={15} /> : <ShieldCheck size={15} />}
+                        {user.admin ? "Remove admin" : "Make admin"}
+                      </button>
+                    )}
+                    {/* The head admin cannot be blocked; other admins only by the head admin. */}
+                    {!isMe && !user.headAdmin && (!user.admin || iAmHead) &&
                       (user.blockedAt ? (
                         <button
                           type="button"
@@ -249,6 +283,23 @@ export default function AdminUsers() {
             const user = confirmBlock;
             setConfirmBlock(null);
             void block(user);
+          }}
+        />
+      )}
+      {confirmAdmin && (
+        <ConfirmDialog
+          title={confirmAdmin.admin ? `Remove ${confirmAdmin.displayName}'s admin rights?` : `Make ${confirmAdmin.displayName} an admin?`}
+          message={
+            confirmAdmin.admin
+              ? "They can no longer manage users, imports, or official content. This takes effect on their next request."
+              : "Admins can block users, send reset emails, import documents, and change the official Core and Calthora content and rules. Only you can grant or remove admin rights."
+          }
+          confirmLabel={confirmAdmin.admin ? "Remove admin" : "Make admin"}
+          onClose={() => setConfirmAdmin(null)}
+          onConfirm={() => {
+            const user = confirmAdmin;
+            setConfirmAdmin(null);
+            void toggleAdmin(user);
           }}
         />
       )}

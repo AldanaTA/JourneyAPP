@@ -54,8 +54,8 @@ function RemoveButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-/** Create or edit one of the campaign's creatures (storytellers only see these). */
-export default function CreatureForm({ campaignId, initial, onDone, onClose }: FormProps<Creature>) {
+/** Create or edit a creature of the source (a campaign's are only shown to its storytellers). */
+export default function CreatureForm({ sourceId, initial, onDone, onClose }: FormProps<Creature>) {
   const [types, setTypes] = useState<CreatureTypeInfo[]>([]);
   const [reference, setReference] = useState<ItemReferenceData | null>(null);
   const [name, setName] = useState(initial?.name ?? "");
@@ -88,14 +88,14 @@ export default function CreatureForm({ campaignId, initial, onDone, onClose }: F
   );
 
   useEffect(() => {
-    getCreatureTypes(campaignId)
+    getCreatureTypes(sourceId)
       .then((list) => {
         setTypes(list);
         setType((current) => current || list[0]?.name || "");
       })
       .catch(() => undefined);
     getItemReferenceData().then(setReference).catch(() => undefined);
-  }, [campaignId]);
+  }, [sourceId]);
 
   const edit = <T,>(list: T[], set: (v: T[]) => void, index: number, patch: Partial<T>) =>
     set(list.map((row, i) => (i === index ? { ...row, ...patch } : row)));
@@ -105,7 +105,7 @@ export default function CreatureForm({ campaignId, initial, onDone, onClose }: F
     <ContentFormModal
       kind="creatures"
       singular="creature"
-      campaignId={campaignId}
+      sourceId={sourceId}
       editingId={initial?.id ?? null}
       name={name}
       onDone={onDone}

@@ -21,7 +21,7 @@ import com.journey.api_rest_v1.dto.campaign.SaveChapterRequest;
 import com.journey.api_rest_v1.dto.campaign.SaveRuleBookRequest;
 import com.journey.api_rest_v1.dto.rules.RuleBookDto;
 import com.journey.api_rest_v1.dto.rules.RuleChapterDto;
-import com.journey.api_rest_v1.service.campaign.CampaignRulesService;
+import com.journey.api_rest_v1.service.campaign.SourceRulesService;
 import com.journey.api_rest_v1.service.impl.CharacterAccess;
 
 import jakarta.validation.Valid;
@@ -34,9 +34,9 @@ import jakarta.validation.Valid;
 @RequestMapping("/api/v1/campaigns/{id}/rules")
 public class CampaignRulesController {
 
-    private final CampaignRulesService rules;
+    private final SourceRulesService rules;
 
-    public CampaignRulesController(CampaignRulesService rules) {
+    public CampaignRulesController(SourceRulesService rules) {
         this.rules = rules;
     }
 

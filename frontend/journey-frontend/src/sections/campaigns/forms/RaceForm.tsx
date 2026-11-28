@@ -6,8 +6,8 @@ import { Area, ContentFormModal, Num, Row, Select, Text } from "./FormKit";
 import { orNull } from "./orNull";
 import { TraitChooser } from "./TraitChooser";
 
-/** Create or edit one of the campaign's races and its racial traits. */
-export default function RaceForm({ campaignId, initial, onDone, onClose }: FormProps<Race>) {
+/** Create or edit a race of the content source, with its racial traits. */
+export default function RaceForm({ sourceId, initial, onDone, onClose }: FormProps<Race>) {
   const [name, setName] = useState(initial?.raceName ?? "");
   const [minSize, setMinSize] = useState<RaceSize | "">(initial?.minRaceSize ?? "M");
   const [maxSize, setMaxSize] = useState<RaceSize | "">(initial?.maxRaceSize ?? "");
@@ -20,7 +20,7 @@ export default function RaceForm({ campaignId, initial, onDone, onClose }: FormP
     <ContentFormModal
       kind="races"
       singular="race"
-      campaignId={campaignId}
+      sourceId={sourceId}
       editingId={initial?.id ?? null}
       name={name}
       onDone={onDone}
@@ -41,7 +41,7 @@ export default function RaceForm({ campaignId, initial, onDone, onClose }: FormP
       </Row>
       <Text label="Language set" value={languages} onChange={setLanguages} placeholder="Common and Aquan" />
       <Area label="Description" value={description} onChange={setDescription} rows={3} />
-      <TraitChooser campaignId={campaignId} label="Racial traits" chosen={traits} onChange={setTraits} />
+      <TraitChooser sourceId={sourceId} label="Racial traits" chosen={traits} onChange={setTraits} />
     </ContentFormModal>
   );
 }

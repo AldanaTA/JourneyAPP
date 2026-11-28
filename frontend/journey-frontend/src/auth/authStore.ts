@@ -6,6 +6,8 @@ export interface AuthUser {
   displayName: string;
   email: string | null;
   admin: boolean;
+  /** The head admin (the seeded "admin" account), who alone can make other users admins. */
+  headAdmin?: boolean;
 }
 
 /** Body returned by sign-up, sign-in, and refresh. */

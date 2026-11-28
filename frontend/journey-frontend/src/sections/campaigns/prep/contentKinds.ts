@@ -36,8 +36,8 @@ export interface KindConfig {
   summary: (x: AnyContent) => string;
   filterLabel: string;
   filterOptions: { value: string; label: string }[];
-  /** The filter-by-category body for this kind (only the campaign's own content). */
-  body: (name: string, filter: string, campaignId: string) => Record<string, unknown>;
+  /** The filter-by-category body for this kind (only the given source's own content). */
+  body: (name: string, filter: string, sourceId: string) => Record<string, unknown>;
 }
 
 const costs = (x: { mpCost?: number | null; epCost?: number | null; tpCost?: number | null; hpCost?: number | null }) =>

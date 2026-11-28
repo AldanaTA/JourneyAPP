@@ -410,7 +410,8 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private static UserDto toUserDto(User user, String username) {
-        return new UserDto(user.getId().toString(), username, user.getDisplayName(), user.getEmail(), user.isAdmin());
+        return new UserDto(user.getId().toString(), username, user.getDisplayName(), user.getEmail(), user.isAdmin(),
+                user.isHeadAdmin());
     }
 
     private static String normalize(String username) {

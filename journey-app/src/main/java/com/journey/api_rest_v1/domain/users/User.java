@@ -41,6 +41,10 @@ public class User {
     @Column(name = "is_admin", nullable = false)
     private boolean admin;
 
+    /** The head admin (the seeded "admin" account) alone can grant and remove admin rights (14-head_admin.sql). */
+    @Column(name = "is_head_admin", nullable = false)
+    private boolean headAdmin;
+
     /** Set when the account is disabled; disabled users cannot sign in or refresh. */
     @Column(name = "disabled_at")
     private OffsetDateTime disabledAt;
@@ -94,6 +98,10 @@ public class User {
 
     public void setAvatarUrl(String avatarUrl) {
         this.avatarUrl = avatarUrl;
+    }
+
+    public boolean isHeadAdmin() {
+        return headAdmin;
     }
 
     public boolean isAdmin() {

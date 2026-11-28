@@ -36,12 +36,13 @@ import com.journey.api_rest_v1.service.RuleService;
 import com.journey.api_rest_v1.service.impl.CharacterAccess;
 
 /**
- * A campaign's own rules: books in the campaign's content source, made of the campaign's chapters and, by
- * reference, official chapters (read-only here, kept up to date). Storytellers write them; members read them
- * through the usual /rules endpoints, which also serve the reader.
+ * Writing rules: the books of one content source, made of that source's own chapters and, by reference, official
+ * chapters (kept up to date). For a campaign, its storytellers write them and its members read them; for an
+ * official source (Core, Calthora, ...), admins write them and everyone reads them. The reader uses the usual
+ * /rules endpoints.
  */
 @Service
-public class CampaignRulesService {
+public class SourceRulesService {
 
     /** Entity links in a body, e.g. [Raise Dead](power:6f1c...). */
     private static final Pattern ENTITY_LINK = Pattern.compile(
@@ -55,7 +56,7 @@ public class CampaignRulesService {
     private final CurrentUser currentUser;
     private final CacheManager cacheManager;
 
-    public CampaignRulesService(NamedParameterJdbcTemplate jdbc, CampaignService campaigns, RuleService rules,
+    public SourceRulesService(NamedParameterJdbcTemplate jdbc, CampaignService campaigns, RuleService rules,
             CurrentUser currentUser, CacheManager cacheManager) {
         this.jdbc = jdbc;
         this.campaigns = campaigns;
@@ -68,22 +69,22 @@ public class CampaignRulesService {
     // Books
     // ----------------------------
 
-    /** The campaign's books with their chapters (members). */
+    /** The source's books with their chapters. */
     @Transactional(readOnly = true)
-    public List<RuleBookDto> books(UUID campaignId) {
-        campaigns.requireMember(campaignId);
-        return jdbc.queryForList("SELECT id FROM books WHERE source_id = :campaign ORDER BY title_key",
-                p(campaignId), UUID.class).stream().map(id -> rules.getBookById(id.toString())).toList();
+    public List<RuleBookDto> books(UUID sourceId) {
+        requireReader(sourceId);
+        return jdbc.queryForList("SELECT id FROM books WHERE source_id = :source ORDER BY title_key",
+                p(sourceId), UUID.class).stream().map(id -> rules.getBookById(id.toString())).toList();
     }
 
     @Transactional
-    public RuleBookDto createBook(UUID campaignId, SaveRuleBookRequest r) {
-        campaigns.requireStoryteller(campaignId);
+    public RuleBookDto createBook(UUID sourceId, SaveRuleBookRequest r) {
+        requireWriter(sourceId);
         if (r.title() == null || r.title().isBlank()) throw bad("A book needs a title");
         UUID id;
         try {
-            id = jdbc.queryForObject("INSERT INTO books (source_id, title, description) VALUES (:campaign, :title, :description)"
-                    + " RETURNING id", p(campaignId).addValue("title", r.title().trim()).addValue("description", blankToNull(r.description())),
+            id = jdbc.queryForObject("INSERT INTO books (source_id, title, description) VALUES (:source, :title, :description)"
+                    + " RETURNING id", p(sourceId).addValue("title", r.title().trim()).addValue("description", blankToNull(r.description())),
                     UUID.class);
         } catch (DuplicateKeyException ex) {
             throw titleTaken(r.title());
@@ -92,16 +93,16 @@ public class CampaignRulesService {
     }
 
     @Transactional
-    public RuleBookDto updateBook(UUID campaignId, UUID bookId, SaveRuleBookRequest r) {
-        campaigns.requireStoryteller(campaignId);
-        requireOwnBook(campaignId, bookId);
+    public RuleBookDto updateBook(UUID sourceId, UUID bookId, SaveRuleBookRequest r) {
+        requireWriter(sourceId);
+        requireOwnBook(sourceId, bookId);
         if (r.title() != null && r.title().isBlank()) throw bad("A book needs a title");
         try {
             jdbc.update("""
                     UPDATE books SET title = COALESCE(:title, title),
                            description = CASE WHEN :setDescription THEN :description ELSE description END, updated_at = NOW()
                     WHERE id = :book
-                    """, p(campaignId).addValue("book", bookId).addValue("title", r.title() == null ? null : r.title().trim())
+                    """, p(sourceId).addValue("book", bookId).addValue("title", r.title() == null ? null : r.title().trim())
                     .addValue("setDescription", r.description() != null).addValue("description", blankToNull(r.description())));
         } catch (DuplicateKeyException ex) {
             throw titleTaken(r.title());
@@ -110,16 +111,16 @@ public class CampaignRulesService {
         return rules.getBookById(bookId.toString());
     }
 
-    /** Deletes a book, and the campaign's chapters no other book uses (official chapters are only unlinked). */
+    /** Deletes a book, and the source's own chapters no other book uses (other sources' chapters are only unlinked). */
     @Transactional
-    public void deleteBook(UUID campaignId, UUID bookId) {
-        campaigns.requireStoryteller(campaignId);
-        requireOwnBook(campaignId, bookId);
+    public void deleteBook(UUID sourceId, UUID bookId) {
+        requireWriter(sourceId);
+        requireOwnBook(sourceId, bookId);
         List<UUID> chapters = jdbc.queryForList("SELECT chapter_id FROM book_chapters WHERE book_id = :book",
                 new MapSqlParameterSource("book", bookId), UUID.class);
         jdbc.update("DELETE FROM books WHERE id = :book", new MapSqlParameterSource("book", bookId));
         for (UUID chapter : chapters) {
-            deleteIfUnused(campaignId, chapter);
+            deleteIfUnused(sourceId, chapter);
         }
         evictBook(bookId);
     }
@@ -130,16 +131,16 @@ public class CampaignRulesService {
 
     /** Adds a new chapter, or an official chapter by reference, at the end of the book. */
     @Transactional
-    public RuleBookDto addChapter(UUID campaignId, UUID bookId, AddRuleChapterRequest r) {
-        campaigns.requireStoryteller(campaignId);
-        requireOwnBook(campaignId, bookId);
+    public RuleBookDto addChapter(UUID sourceId, UUID bookId, AddRuleChapterRequest r) {
+        requireWriter(sourceId);
+        requireOwnBook(sourceId, bookId);
         UUID chapterId;
         if (r.chapter_id() != null && !r.chapter_id().isBlank()) {
             chapterId = CharacterAccess.parseUuid(r.chapter_id(), "chapter");
             Boolean official = jdbc.queryForObject("""
                     SELECT EXISTS (SELECT 1 FROM rule_chapters c JOIN content_sources s ON s.id = c.source_id
-                                   WHERE c.id = :chapter AND (CAST(s.kind AS TEXT) <> 'campaign' OR s.id = :campaign))
-                    """, p(campaignId).addValue("chapter", chapterId), Boolean.class);
+                                   WHERE c.id = :chapter AND (CAST(s.kind AS TEXT) <> 'campaign' OR s.id = :source))
+                    """, p(sourceId).addValue("chapter", chapterId), Boolean.class);
             if (!Boolean.TRUE.equals(official)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Chapter not found");
             Boolean linked = jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM book_chapters WHERE book_id = :book"
                     + " AND chapter_id = :chapter)", new MapSqlParameterSource("book", bookId).addValue("chapter", chapterId), Boolean.class);
@@ -148,8 +149,8 @@ public class CampaignRulesService {
             if (r.title() == null || r.title().isBlank()) throw bad("A new chapter needs a title (or give chapter_id to add an existing one)");
             chapterId = jdbc.queryForObject("""
                     INSERT INTO rule_chapters (source_id, title, chapter_key, description)
-                    VALUES (:campaign, :title, :key, :description) RETURNING id
-                    """, p(campaignId).addValue("title", r.title().trim())
+                    VALUES (:source, :title, :key, :description) RETURNING id
+                    """, p(sourceId).addValue("title", r.title().trim())
                     .addValue("key", "web-" + UUID.randomUUID()).addValue("description", blankToNull(r.description())), UUID.class);
         }
         jdbc.update("""
@@ -160,24 +161,24 @@ public class CampaignRulesService {
         return rules.getBookById(bookId.toString());
     }
 
-    /** Takes a chapter out of the book; the campaign's own chapter is deleted when no other book uses it. */
+    /** Takes a chapter out of the book; the source's own chapter is deleted when no other book uses it. */
     @Transactional
-    public RuleBookDto removeChapter(UUID campaignId, UUID bookId, UUID chapterId) {
-        campaigns.requireStoryteller(campaignId);
-        requireOwnBook(campaignId, bookId);
+    public RuleBookDto removeChapter(UUID sourceId, UUID bookId, UUID chapterId) {
+        requireWriter(sourceId);
+        requireOwnBook(sourceId, bookId);
         if (jdbc.update("DELETE FROM book_chapters WHERE book_id = :book AND chapter_id = :chapter",
                 new MapSqlParameterSource("book", bookId).addValue("chapter", chapterId)) == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "That chapter is not in this book");
         }
-        deleteIfUnused(campaignId, chapterId);
+        deleteIfUnused(sourceId, chapterId);
         evictBook(bookId);
         return rules.getBookById(bookId.toString());
     }
 
     @Transactional
-    public RuleBookDto reorderChapters(UUID campaignId, UUID bookId, List<String> chapterIds) {
-        campaigns.requireStoryteller(campaignId);
-        requireOwnBook(campaignId, bookId);
+    public RuleBookDto reorderChapters(UUID sourceId, UUID bookId, List<String> chapterIds) {
+        requireWriter(sourceId);
+        requireOwnBook(sourceId, bookId);
         Set<UUID> current = new HashSet<>(jdbc.queryForList("SELECT chapter_id FROM book_chapters WHERE book_id = :book",
                 new MapSqlParameterSource("book", bookId), UUID.class));
         List<UUID> order = new ArrayList<>(new LinkedHashSet<>(chapterIds.stream().map(id -> CharacterAccess.parseUuid(id, "chapter")).toList()));
@@ -197,17 +198,17 @@ public class CampaignRulesService {
     // ----------------------------
 
     /**
-     * Saves a whole chapter of the campaign: title, description, and every section. Changed sections keep their
+     * Saves a whole chapter of the source: title, description, and every section. Changed sections keep their
      * previous version in the revision history; entity links in the bodies are recorded for the reader's cards
-     * (only to official content or this campaign's own).
+     * (only to official content or this source's own).
      */
     @Transactional
-    public RuleChapterDto saveChapter(UUID campaignId, UUID chapterId, SaveChapterRequest r) {
-        campaigns.requireStoryteller(campaignId);
-        Boolean own = jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM rule_chapters WHERE id = :chapter AND source_id = :campaign)",
-                p(campaignId).addValue("chapter", chapterId), Boolean.class);
+    public RuleChapterDto saveChapter(UUID sourceId, UUID chapterId, SaveChapterRequest r) {
+        requireWriter(sourceId);
+        Boolean own = jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM rule_chapters WHERE id = :chapter AND source_id = :source)",
+                p(sourceId).addValue("chapter", chapterId), Boolean.class);
         if (!Boolean.TRUE.equals(own)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Not one of this campaign's chapters (official chapters cannot be edited here)");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "That chapter belongs to another content source; edit it there");
         }
         MapSqlParameterSource chapter = new MapSqlParameterSource("chapter", chapterId);
         if (r.title() != null && r.title().isBlank()) throw bad("A chapter needs a title");
@@ -218,12 +219,12 @@ public class CampaignRulesService {
                 """, chapter.addValue("title", r.title() == null ? null : r.title().trim())
                 .addValue("setDescription", r.description() != null).addValue("description", blankToNull(r.description())));
 
-        if (r.sections() != null) saveSections(campaignId, chapterId, r.sections());
+        if (r.sections() != null) saveSections(sourceId, chapterId, r.sections());
         evictChapter(chapterId);
         return rules.getChapterById(chapterId.toString());
     }
 
-    private void saveSections(UUID campaignId, UUID chapterId, List<SaveChapterRequest.Section> sections) {
+    private void saveSections(UUID sourceId, UUID chapterId, List<SaveChapterRequest.Section> sections) {
         MapSqlParameterSource chapter = new MapSqlParameterSource("chapter", chapterId);
         record Existing(String title, String body) {
         }
@@ -284,12 +285,12 @@ public class CampaignRulesService {
             }
             levels.put(id, s.level());
             parents.push(new UUID[] {id});
-            recordLinks(campaignId, id, body);
+            recordLinks(sourceId, id, body);
         }
     }
 
-    /** Records the entities a body links to (official content or this campaign's own; other links are ignored). */
-    private void recordLinks(UUID campaignId, UUID sectionId, String body) {
+    /** Records the entities a body links to (official content or this source's own; other links are ignored). */
+    private void recordLinks(UUID sourceId, UUID sectionId, String body) {
         Matcher m = ENTITY_LINK.matcher(body);
         Set<String> seen = new HashSet<>();
         int order = 0;
@@ -304,8 +305,8 @@ public class CampaignRulesService {
             if (!seen.add(kind + entity)) continue;
             Boolean allowed = jdbc.queryForObject("""
                     SELECT EXISTS (SELECT 1 FROM %s e JOIN content_sources s ON s.id = e.source_id
-                                   WHERE e.id = :entity AND (CAST(s.kind AS TEXT) <> 'campaign' OR s.id = :campaign))
-                    """.formatted(ENTITY_TABLES.get(kind)), p(campaignId).addValue("entity", entity), Boolean.class);
+                                   WHERE e.id = :entity AND (CAST(s.kind AS TEXT) <> 'campaign' OR s.id = :source))
+                    """.formatted(ENTITY_TABLES.get(kind)), p(sourceId).addValue("entity", entity), Boolean.class);
             if (!Boolean.TRUE.equals(allowed)) continue;
             jdbc.update("INSERT INTO rule_section_entities (section_id, %s_id, sort_order) VALUES (:section, :entity, :order)"
                     .formatted(kind), new MapSqlParameterSource("section", sectionId).addValue("entity", entity).addValue("order", order++));
@@ -316,17 +317,39 @@ public class CampaignRulesService {
     // Helpers
     // ----------------------------
 
-    private void requireOwnBook(UUID campaignId, UUID bookId) {
-        Boolean own = jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM books WHERE id = :book AND source_id = :campaign)",
-                p(campaignId).addValue("book", bookId), Boolean.class);
-        if (!Boolean.TRUE.equals(own)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Book not found in this campaign");
+    /** 404 unless the caller may read this source's rules: a campaign's members, or anyone for official sources. */
+    private void requireReader(UUID sourceId) {
+        if (isCampaign(sourceId)) campaigns.requireMember(sourceId);
     }
 
-    private void deleteIfUnused(UUID campaignId, UUID chapterId) {
+    /** A campaign's storytellers, or admins for official sources (Core, Calthora, ...). */
+    private void requireWriter(UUID sourceId) {
+        if (isCampaign(sourceId)) {
+            campaigns.requireStoryteller(sourceId);
+        } else if (!currentUser.isAdmin()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only admins can change official rules");
+        }
+    }
+
+    /** Whether the source is a campaign; 404 when there is no such source. */
+    private boolean isCampaign(UUID sourceId) {
+        List<String> kind = jdbc.queryForList("SELECT CAST(kind AS TEXT) FROM content_sources WHERE id = :source",
+                new MapSqlParameterSource("source", sourceId), String.class);
+        if (kind.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Content source not found");
+        return "campaign".equals(kind.get(0));
+    }
+
+    private void requireOwnBook(UUID sourceId, UUID bookId) {
+        Boolean own = jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM books WHERE id = :book AND source_id = :source)",
+                p(sourceId).addValue("book", bookId), Boolean.class);
+        if (!Boolean.TRUE.equals(own)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Book not found in this content source");
+    }
+
+    private void deleteIfUnused(UUID sourceId, UUID chapterId) {
         jdbc.update("""
-                DELETE FROM rule_chapters c WHERE c.id = :chapter AND c.source_id = :campaign
+                DELETE FROM rule_chapters c WHERE c.id = :chapter AND c.source_id = :source
                   AND NOT EXISTS (SELECT 1 FROM book_chapters bc WHERE bc.chapter_id = c.id)
-                """, p(campaignId).addValue("chapter", chapterId));
+                """, p(sourceId).addValue("chapter", chapterId));
         evictChapter(chapterId);
     }
 
@@ -347,10 +370,18 @@ public class CampaignRulesService {
                 new MapSqlParameterSource("chapter", chapterId), UUID.class)) {
             evict("rulesBooksById", book);
         }
+        evictLibrary();
     }
 
     private void evictBook(UUID bookId) {
         evict("rulesBooksById", bookId);
+        evictLibrary();
+    }
+
+    /** The cached list of official books (titles and chapters) behind the library page. */
+    private void evictLibrary() {
+        Cache cache = cacheManager.getCache("rulesBooks");
+        if (cache != null) cache.evict("all");
     }
 
     private void evict(String cacheName, UUID key) {
@@ -371,7 +402,7 @@ public class CampaignRulesService {
                 + Objects.requireNonNullElse(title, "").trim() + "; pick another title");
     }
 
-    private MapSqlParameterSource p(UUID campaignId) {
-        return new MapSqlParameterSource("campaign", campaignId).addValue("user", currentUser.requireId());
+    private MapSqlParameterSource p(UUID sourceId) {
+        return new MapSqlParameterSource("source", sourceId).addValue("user", currentUser.requireId());
     }
 }

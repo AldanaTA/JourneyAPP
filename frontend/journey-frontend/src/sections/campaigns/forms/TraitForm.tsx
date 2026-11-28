@@ -6,8 +6,8 @@ import type { FormProps } from "./FormKit";
 import { Area, Chips, ContentFormModal, Num, Row, Text } from "./FormKit";
 import { orNull } from "./orNull";
 
-/** Create or edit one of the campaign's traits. */
-export default function TraitForm({ campaignId, initial, onDone, onClose }: FormProps<Trait>) {
+/** Create or edit a trait of the content source. */
+export default function TraitForm({ sourceId, initial, onDone, onClose }: FormProps<Trait>) {
   const [name, setName] = useState(initial?.traitName ?? "");
   const [lvl, setLvl] = useState<number | null>(initial?.lvl ?? 1);
   const [cost, setCost] = useState<number | null>(initial?.purchaseCost ?? 10);
@@ -25,7 +25,7 @@ export default function TraitForm({ campaignId, initial, onDone, onClose }: Form
     <ContentFormModal
       kind="traits"
       singular="trait"
-      campaignId={campaignId}
+      sourceId={sourceId}
       editingId={initial?.id ?? null}
       name={name}
       onDone={onDone}

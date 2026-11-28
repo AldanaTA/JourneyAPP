@@ -7,9 +7,10 @@ import { NumberInput } from "@/components/NumberInput";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog, Modal, PrimaryButton, SecondaryButton, inputClass } from "../../characters/editor/ui";
 
-/** What every campaign content form gets. */
+/** What every content form gets. */
 export interface FormProps<T> {
-  campaignId: string;
+  /** The content source the entry belongs to: a campaign, or an official source like Core (admins). */
+  sourceId: string;
   /** The entry being edited, or null to make a new one. */
   initial: T | null;
   onDone: () => void;
@@ -17,13 +18,13 @@ export interface FormProps<T> {
 }
 
 /**
- * The dialog around a content form: Save (create or update through the compendium endpoints, with the campaign as
- * the content source), Delete for an existing entry, and the API's error message.
+ * The dialog around a content form: Save (create or update through the compendium endpoints, in the given content
+ * source), Delete for an existing entry, and the API's error message.
  */
 export function ContentFormModal({
   kind,
   singular,
-  campaignId,
+  sourceId,
   editingId,
   name,
   build,
@@ -33,7 +34,7 @@ export function ContentFormModal({
 }: {
   kind: ContentKind;
   singular: string;
-  campaignId: string;
+  sourceId: string;
   editingId: string | null;
   name: string;
   /** The create/update request body (without content_source_id), or a message saying what is missing. */
@@ -55,7 +56,7 @@ export function ContentFormModal({
     setBusy(true);
     setError(null);
     try {
-      const full = { ...body, content_source_id: campaignId };
+      const full = { ...body, content_source_id: sourceId };
       if (editingId) await updateContent(kind, editingId, full);
       else await createContent(kind, full);
       onDone();
@@ -110,7 +111,7 @@ export function ContentFormModal({
       {confirmDelete && (
         <ConfirmDialog
           title={`Delete ${name || singular}?`}
-          message="It is removed from the campaign. Characters that use it keep it until the storyteller changes them."
+          message="It is deleted for everyone who can see it. Content that a character still uses cannot be deleted; take it off those characters first."
           confirmLabel="Delete"
           onClose={() => setConfirmDelete(false)}
           onConfirm={() => {

@@ -5,8 +5,8 @@ import type { FormProps } from "./FormKit";
 import { Area, Chips, ContentFormModal, Select, Text } from "./FormKit";
 import { TraitChooser } from "./TraitChooser";
 
-/** Create or edit one of the campaign's jobs and the traits it offers for job points. */
-export default function JobForm({ campaignId, initial, onDone, onClose }: FormProps<Job>) {
+/** Create or edit a job of the content source, with the traits it offers for job points. */
+export default function JobForm({ sourceId, initial, onDone, onClose }: FormProps<Job>) {
   const [name, setName] = useState(initial?.jobName ?? "");
   const [description, setDescription] = useState(initial?.jobDesc ?? "");
   const [categories, setCategories] = useState<string[]>(initial?.categories ?? []);
@@ -17,7 +17,7 @@ export default function JobForm({ campaignId, initial, onDone, onClose }: FormPr
     <ContentFormModal
       kind="jobs"
       singular="job"
-      campaignId={campaignId}
+      sourceId={sourceId}
       editingId={initial?.id ?? null}
       name={name}
       onDone={onDone}
@@ -38,7 +38,7 @@ export default function JobForm({ campaignId, initial, onDone, onClose }: FormPr
         if (primary && !v.includes(primary)) setPrimary("");
       }} />
       <Select label="Primary category" value={primary} allowEmpty="—" options={categories.map((c) => ({ value: c, label: c }))} onChange={setPrimary} />
-      <TraitChooser campaignId={campaignId} label="Job traits (bought with job points)" chosen={traits} onChange={setTraits} />
+      <TraitChooser sourceId={sourceId} label="Job traits (bought with job points)" chosen={traits} onChange={setTraits} />
     </ContentFormModal>
   );
 }

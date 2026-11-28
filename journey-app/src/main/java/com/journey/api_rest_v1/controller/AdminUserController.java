@@ -7,6 +7,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -51,7 +53,17 @@ public class AdminUserController {
     /** Lets a blocked user sign in again. */
     @PostMapping("/{userId}/unblock")
     public ResponseEntity<AdminUserDto> unblock(@PathVariable UUID userId) {
-        return ResponseEntity.ok(service.unblock(userId));
+        return ResponseEntity.ok(service.unblock(currentUser.requireId(), userId));
+    }
+
+    /** Whether the user is an admin (body {@code {"admin": true}}); head admin only. */
+    @PutMapping("/{userId}/admin")
+    public ResponseEntity<AdminUserDto> setAdmin(@PathVariable UUID userId, @RequestBody SetAdminRequest request) {
+        return ResponseEntity.ok(service.setAdmin(currentUser.requireId(), userId, request.admin()));
+    }
+
+    /** Body of PUT /{userId}/admin. */
+    public record SetAdminRequest(boolean admin) {
     }
 
     /** Emails the user a link to choose a new password (the same email as "Forgot password"). */

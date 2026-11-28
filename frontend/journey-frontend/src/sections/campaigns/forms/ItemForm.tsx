@@ -6,8 +6,8 @@ import type { FormProps } from "./FormKit";
 import { Area, Check, Chips, ContentFormModal, Num, Row, Select, Text } from "./FormKit";
 import { orNull } from "./orNull";
 
-/** Create or edit one of the campaign's items; weapons also get their weapon stats. */
-export default function ItemForm({ campaignId, initial, onDone, onClose }: FormProps<Item>) {
+/** Create or edit an item of the source; weapons also get their weapon stats. */
+export default function ItemForm({ sourceId, initial, onDone, onClose }: FormProps<Item>) {
   const [reference, setReference] = useState<ItemReferenceData | null>(null);
   const [name, setName] = useState(initial?.name ?? "");
   const [type, setType] = useState<ItemType | "">(initial?.itemType ?? "MISCELLANEOUS");
@@ -39,7 +39,7 @@ export default function ItemForm({ campaignId, initial, onDone, onClose }: FormP
     <ContentFormModal
       kind="items"
       singular="item"
-      campaignId={campaignId}
+      sourceId={sourceId}
       editingId={initial?.id ?? null}
       name={name}
       onDone={onDone}

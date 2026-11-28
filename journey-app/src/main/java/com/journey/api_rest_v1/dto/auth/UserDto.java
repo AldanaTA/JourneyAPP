@@ -6,6 +6,8 @@ public record UserDto(
     String username,
     String displayName,
     String email,
-    boolean admin
+    boolean admin,
+    /** Whether this is the head admin, who can make other users admins. */
+    boolean headAdmin
 ) {
 }

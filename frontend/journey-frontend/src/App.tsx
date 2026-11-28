@@ -156,7 +156,7 @@ function App() {
           {
             label: "Admin",
             icon: ShieldCheck,
-            description: "Users & imports",
+            description: "Users, content & imports",
             onSelect: closeMenuAnd(() => navigate("/admin")),
           },
         ]

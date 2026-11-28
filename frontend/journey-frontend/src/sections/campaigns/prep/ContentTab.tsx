@@ -5,7 +5,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { EmptyNote, Fab, SecondaryButton, inputClass } from "../../characters/editor/ui";
 import { FilterSelect } from "../../characters/editor/pickers/PickerModal";
-import { useCampaign } from "../campaignStore";
 import type { ContentTabKind } from "./contentKinds";
 import { KINDS } from "./contentKinds";
 
@@ -24,9 +23,24 @@ interface Entry {
   id: string;
 }
 
-/** One kind of the campaign's own content: search and filter at the top, the list, and + to make more. */
-export default function ContentTab({ kind }: { kind: ContentTabKind }) {
-  const campaign = useCampaign();
+/**
+ * One kind of a content source's own content (a campaign's, or an official source's for admins): search and filter
+ * at the top, the list, and + to make more.
+ */
+export default function ContentTab({
+  kind,
+  sourceId,
+  eyebrow,
+  emptyText,
+  fabClassName = "bottom-24",
+}: {
+  kind: ContentTabKind;
+  sourceId: string;
+  eyebrow: string;
+  /** Shown when the source has none of this kind yet. */
+  emptyText: (label: string) => string;
+  fabClassName?: string;
+}) {
   const config = KINDS[kind];
   const Form = FORMS[kind];
   const [search, setSearch] = useState("");
@@ -55,7 +69,7 @@ export default function ContentTab({ kind }: { kind: ContentTabKind }) {
 
   useEffect(() => {
     let cancelled = false;
-    filterContent<Entry>(kind, { ...config.body(debounced, filter, campaign.id), page, size: PAGE })
+    filterContent<Entry>(kind, { ...config.body(debounced, filter, sourceId), page, size: PAGE })
       .then((result) => {
         if (cancelled) return;
         setItems((previous) => (page === 0 ? result.content : [...previous, ...result.content]));
@@ -67,7 +81,7 @@ export default function ContentTab({ kind }: { kind: ContentTabKind }) {
     return () => {
       cancelled = true;
     };
-  }, [query, page, kind, config, campaign.id, debounced, filter]);
+  }, [query, page, kind, config, sourceId, debounced, filter]);
 
   const done = () => {
     setEditing(null);
@@ -78,7 +92,7 @@ export default function ContentTab({ kind }: { kind: ContentTabKind }) {
     <div className="space-y-3">
       <div className="flex items-end justify-between">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-600">Campaign content</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-600">{eyebrow}</p>
           <h2 className="text-2xl font-semibold tracking-tight text-slate-900">{config.label}</h2>
         </div>
       </div>
@@ -101,7 +115,7 @@ export default function ContentTab({ kind }: { kind: ContentTabKind }) {
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       {!loading && items.length === 0 && !error && (
         <EmptyNote>
-          {debounced || filter ? "Nothing matches." : `This campaign has no ${config.label.toLowerCase()} of its own yet. Tap + to make one.`}
+          {debounced || filter ? "Nothing matches." : emptyText(config.label.toLowerCase())}
         </EmptyNote>
       )}
       <ul className={cn("space-y-1.5 transition-opacity", loading && page === 0 && "opacity-50")}>
@@ -131,11 +145,11 @@ export default function ContentTab({ kind }: { kind: ContentTabKind }) {
         </div>
       )}
 
-      <Fab label={`New ${config.singular}`} onClick={() => setEditing("new")} className="bottom-24" />
+      <Fab label={`New ${config.singular}`} onClick={() => setEditing("new")} className={fabClassName} />
       <Suspense fallback={null}>
         {editing && (
           <Form
-            campaignId={campaign.id}
+            sourceId={sourceId}
             initial={editing === "new" ? null : (editing as never)}
             onDone={done}
             onClose={() => setEditing(null)}

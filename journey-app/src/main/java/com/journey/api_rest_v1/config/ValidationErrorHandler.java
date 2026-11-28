@@ -3,6 +3,9 @@ package com.journey.api_rest_v1.config;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import java.sql.SQLException;
+
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -10,14 +13,18 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 /**
  * Problem-detail error responses (RFC 9457) for the whole API. Same as Spring's default, except that invalid
  * request bodies say what is wrong: {@code detail} lists the failed rules ("Email is required; Password must be
- * at least 8 characters") and {@code errors} maps each field to its message, so forms can show them.
+ * at least 8 characters") and {@code errors} maps each field to its message, so forms can show them. Deleting
+ * something that is still in use (a trait a character has) answers 409 with an explanation instead of a bare 500.
  */
 @RestControllerAdvice
 public class ValidationErrorHandler extends ResponseEntityExceptionHandler {
@@ -32,6 +39,29 @@ public class ValidationErrorHandler extends ResponseEntityExceptionHandler {
                 errors.isEmpty() ? "Invalid request" : String.join("; ", errors.values()));
         problem.setProperty("errors", errors);
         return handleExceptionInternal(ex, problem, headers, HttpStatus.BAD_REQUEST, request);
+    }
+
+    /** Postgres: a row other rows still reference (ON DELETE RESTRICT). */
+    private static final String FOREIGN_KEY_VIOLATION = "23503";
+
+    /**
+     * A DELETE refused because other data still points at the row (e.g. characters that have the trait): 409 with a
+     * message saying so. Anything else is not handled here and stays a 500.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ProblemDetail> handleStillInUse(DataIntegrityViolationException ex, HttpServletRequest request) {
+        if (!"DELETE".equalsIgnoreCase(request.getMethod()) || !FOREIGN_KEY_VIOLATION.equals(sqlState(ex))) {
+            throw ex;
+        }
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                "This is still in use (for example by a character), so it cannot be deleted. Remove it there first."));
+    }
+
+    private static String sqlState(Throwable error) {
+        for (Throwable t = error; t != null; t = t.getCause()) {
+            if (t instanceof SQLException sql && sql.getSQLState() != null) return sql.getSQLState();
+        }
+        return null;
     }
 
     /** Custom messages ("Email is required") as written; default ones get the field name ("email must be ..."). */

@@ -1,6 +1,5 @@
 import { authorizedFetch, errorMessage } from "../auth/session";
 import type { CharacterSheet } from "../models/Character";
-import type { RuleBook, RuleChapter } from "../models/Rules";
 
 /** Shapes and calls for /api/v1/campaigns (camelCase responses, snake_case requests). */
 
@@ -267,22 +266,7 @@ export function followChat(id: string, onEvent: (type: string, data: unknown) =>
   };
 }
 
-// Rules
-export const listCampaignBooks = (id: string) => request<RuleBook[]>(`${c(id)}/rules/books`);
-export const createBook = (id: string, title: string, description: string) =>
-  request<RuleBook>(`${c(id)}/rules/books`, json("POST", { title, description }));
-export const updateBook = (id: string, bookId: string, body: { title?: string; description?: string }) =>
-  request<RuleBook>(`${c(id)}/rules/books/${bookId}`, json("PATCH", body));
-export const deleteBook = (id: string, bookId: string) => request<void>(`${c(id)}/rules/books/${bookId}`, { method: "DELETE" });
-export const addChapter = (id: string, bookId: string, body: { title?: string; chapter_id?: string }) =>
-  request<RuleBook>(`${c(id)}/rules/books/${bookId}/chapters`, json("POST", body));
-export const removeChapter = (id: string, bookId: string, chapterId: string) =>
-  request<RuleBook>(`${c(id)}/rules/books/${bookId}/chapters/${chapterId}`, { method: "DELETE" });
-export const reorderChapters = (id: string, bookId: string, chapterIds: string[]) =>
-  request<RuleBook>(`${c(id)}/rules/books/${bookId}/chapter-order`, json("PUT", { chapter_ids: chapterIds }));
-export const saveChapter = (id: string, chapterId: string, body: {
-  title?: string; description?: string; sections: { id?: string; title: string; level: number; body: string }[];
-}) => request<RuleChapter>(`${c(id)}/rules/chapters/${chapterId}`, json("PUT", body));
+// Rules: see ruleWritingApi.ts (shared with the official rules).
 
 // Character sheets
 export const listCampaignSheets = (id: string) => request<CharacterSheet[]>(`${c(id)}/sheets`);

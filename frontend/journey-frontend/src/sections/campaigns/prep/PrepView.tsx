@@ -3,6 +3,8 @@ import type { LucideIcon } from "lucide-react";
 import { BookOpen, Briefcase, NotebookPen, Package, ScrollText, Settings, Skull, Sparkles, UserRound, Wand2 } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { campaignRulesScope } from "@/apis/ruleWritingApi";
+import { useCampaign } from "../campaignStore";
 import type { ContentTabKind } from "./contentKinds";
 
 const SettingsTab = lazy(() => import("./SettingsTab"));
@@ -28,14 +30,31 @@ const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
 
 /** Prep mode: campaign settings, notes, and the campaign's own content, one tab at a time. */
 export default function PrepView() {
+  const campaign = useCampaign();
   const [tab, setTab] = useState<TabId>("settings");
 
   let content;
   if (tab === "settings") content = <SettingsTab />;
   else if (tab === "notes") content = <NotesBrowser />;
-  else if (tab === "rules") content = <RulesTab />;
+  else if (tab === "rules")
+    content = (
+      <RulesTab
+        scope={campaignRulesScope(campaign.id, campaign.name)}
+        eyebrow="Campaign content"
+        intro="House rules and setting books for this campaign. Players read them in the library reader."
+      />
+    );
   else if (tab === "sheets") content = <SheetsTab />;
-  else content = <ContentTab key={tab} kind={tab} />;
+  else
+    content = (
+      <ContentTab
+        key={tab}
+        kind={tab}
+        sourceId={campaign.id}
+        eyebrow="Campaign content"
+        emptyText={(label) => `This campaign has no ${label} of its own yet. Tap + to make one.`}
+      />
+    );
 
   return (
     <>

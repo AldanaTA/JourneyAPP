@@ -7,11 +7,11 @@ import { cn } from "@/lib/utils";
 import { inputClass } from "../../characters/editor/ui";
 
 /**
- * Chooses traits for a campaign race or job: the chosen ones as chips, and a search over official traits and the
- * campaign's own (the API refuses traits from other campaigns).
+ * Chooses traits for a race or job: the chosen ones as chips, and a search over official traits and the source's
+ * own (the API refuses traits from other campaigns).
  */
-export function TraitChooser({ campaignId, chosen, onChange, label }: {
-  campaignId: string;
+export function TraitChooser({ sourceId, chosen, onChange, label }: {
+  sourceId: string;
   chosen: { id: string; name: string }[];
   onChange: (traits: { id: string; name: string }[]) => void;
   label: string;
@@ -22,9 +22,9 @@ export function TraitChooser({ campaignId, chosen, onChange, label }: {
 
   useEffect(() => {
     getContentSources()
-      .then((sources) => setSourceIds([campaignId, ...sources.filter((s) => s.kind !== "campaign").map((s) => s.id)]))
-      .catch(() => setSourceIds([campaignId]));
-  }, [campaignId]);
+      .then((sources) => setSourceIds([...new Set([sourceId, ...sources.filter((s) => s.kind !== "campaign").map((s) => s.id)])]))
+      .catch(() => setSourceIds([sourceId]));
+  }, [sourceId]);
 
   useEffect(() => {
     if (!sourceIds || !search.trim()) return;
