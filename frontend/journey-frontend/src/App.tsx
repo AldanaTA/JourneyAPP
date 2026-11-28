@@ -8,6 +8,7 @@ import {
   Map,
   Menu,
   Settings,
+  ShieldCheck,
   SlidersHorizontal,
   Users,
 } from "lucide-react"
@@ -38,6 +39,7 @@ const SignInPage = lazy(() => import("./sections/auth/SignInPage"))
 const ForgotPasswordPage = lazy(() => import("./sections/auth/ForgotPasswordPage"))
 const ResetPasswordPage = lazy(() => import("./sections/auth/ResetPasswordPage"))
 const AccountPage = lazy(() => import("./sections/auth/AccountPage"))
+const AdminSection = lazy(() => import("./sections/admin/AdminSection"))
 
 /** Shown while a lazily loaded page is downloading. */
 function PageLoading() {
@@ -78,6 +80,8 @@ const appRoutes = (
     {/* A reset link may be opened while signed in; resetting signs this browser out too. */}
     <Route path="/reset-password" element={<ResetPasswordPage />} />
     <Route path="/account" element={<AccountPage />} />
+    {/* Admins only; the page sends anyone else back to the library. */}
+    <Route path="/admin" element={<AdminSection />} />
     <Route path="/library" element={<GameLibrarySection />} />
     <Route path="/library/books/:bookId" element={<RuleBookReader />} />
     <Route path="/library/books/:bookId/chapters/:chapterId" element={<RuleBookReader />} />
@@ -147,6 +151,16 @@ function App() {
       description: "Profile & password",
       onSelect: closeMenuAnd(() => navigate("/account")),
     },
+    ...(user.admin
+      ? [
+          {
+            label: "Admin",
+            icon: ShieldCheck,
+            description: "Users & imports",
+            onSelect: closeMenuAnd(() => navigate("/admin")),
+          },
+        ]
+      : []),
     { label: "UI Settings", icon: SlidersHorizontal, description: "Theme & preferences" },
     {
       label: "Sign out",

@@ -15,6 +15,7 @@ from routers.race_routes import router as race_router
 from routers.item_routes import router as item_router
 from routers.creature_routes import router as creature_router
 from routers.rules_routes import router as rules_router
+from routers.import_job_routes import router as import_job_router
 
 load_dotenv()
 
@@ -53,5 +54,7 @@ def health() -> dict[str, str]:
 
 # Importers write official content, so every import route needs an admin access token from the Journey API
 # (Authorization: Bearer <token>). "/", "/health", and "/docs" stay open.
-for router in (power_router, trait_router, job_router, race_router, item_router, creature_router, rules_router):
+# import_job_router runs the same importers in the background (see routers/import_job_routes.py).
+for router in (power_router, trait_router, job_router, race_router, item_router, creature_router, rules_router,
+               import_job_router):
     app.include_router(router, dependencies=[Depends(require_admin)])

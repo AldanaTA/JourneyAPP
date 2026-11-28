@@ -61,7 +61,7 @@ def serialize_race_result(
 
 
 @router.post("/import/preview", response_model=RaceImportResponse)
-async def preview_race_import(
+def preview_race_import(
     file: UploadFile = File(...),
     commit: bool = Query(
         default=False,
@@ -142,7 +142,7 @@ async def preview_race_import(
     check_source_exists(source_id, database_url)
     suffix = validate_upload(file)
 
-    temp_path = await save_upload_to_temp_file(
+    temp_path = save_upload_to_temp_file(
         file=file,
         suffix=suffix,
         prefix="race_import_",

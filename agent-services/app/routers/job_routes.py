@@ -59,7 +59,7 @@ def serialize_job_result(
 
 
 @router.post("/import/preview", response_model=JobImportResponse)
-async def preview_job_import(
+def preview_job_import(
     file: UploadFile = File(...),
     commit: bool = Query(
         default=False,
@@ -136,7 +136,7 @@ async def preview_job_import(
     check_source_exists(source_id, database_url)
     suffix = validate_upload(file)
 
-    temp_path = await save_upload_to_temp_file(
+    temp_path = save_upload_to_temp_file(
         file=file,
         suffix=suffix,
         prefix="job_import_",

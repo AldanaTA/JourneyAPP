@@ -90,7 +90,7 @@ def commit_result(result: RulesImportResult, database_url: str, allow_partial_co
 
 
 @router.post("/import/archive", response_model=RulesImportResponse)
-async def import_rules_archive(
+def import_rules_archive(
     file: UploadFile = File(...),
     commit: bool = Query(default=False, description="If true, write the chapters to the database."),
     allow_partial_commit: bool = Query(default=False, description="If false, commit is blocked when any file failed."),
@@ -122,7 +122,7 @@ async def import_rules_archive(
     if not file.filename or Path(file.filename).suffix.lower() != ".zip":
         raise HTTPException(status_code=400, detail="Upload a .zip archive of the rules folder.")
 
-    temp_path = await save_upload_to_temp_file(file=file, suffix=".zip", prefix="rules_archive_")
+    temp_path = save_upload_to_temp_file(file=file, suffix=".zip", prefix="rules_archive_")
     try:
         try:
             result = extract_rules_from_archive(str(temp_path), database_url)
@@ -138,7 +138,7 @@ async def import_rules_archive(
 
 
 @router.post("/import/preview", response_model=RulesImportResponse)
-async def import_rules_chapter(
+def import_rules_chapter(
     file: UploadFile = File(...),
     source_id: str = Query(default=None, description="Content source the chapter belongs to."),
     commit: bool = Query(default=False, description="If true, write the chapter to the database."),
@@ -169,7 +169,7 @@ async def import_rules_chapter(
         ).fetchone()[0]
     index = fetch_entity_index(database_url)
 
-    temp_path = await save_upload_to_temp_file(file=file, suffix=".docx", prefix="rules_chapter_")
+    temp_path = save_upload_to_temp_file(file=file, suffix=".docx", prefix="rules_chapter_")
     try:
         chapter = extract_rules_from_docx(temp_path, file.filename, source_name, number, title, chapter_key, index)
         result = RulesImportResult(chapters=[chapter], skipped_files=[])

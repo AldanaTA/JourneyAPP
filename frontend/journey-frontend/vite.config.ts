@@ -24,6 +24,12 @@ export default defineConfig({
         target: process.env.API_PROXY_TARGET ?? "http://localhost:8080",
         changeOrigin: true,
       },
+      // The agent service (admin imports), like Caddy does in production: /agents/api/... -> /api/...
+      "/agents": {
+        target: process.env.AGENT_PROXY_TARGET ?? "http://localhost:8800",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/agents/, ""),
+      },
     },
   },
 })

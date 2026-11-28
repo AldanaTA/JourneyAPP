@@ -13,6 +13,10 @@
 			header_up X-Forwarded-For {client_ip}
 		}
 	}
+	# The agent service (admin imports): /agents/api/... reaches journey-agents as /api/...
+	handle_path /agents/* {
+		reverse_proxy journey-agents:8800
+	}
 	handle {
 		reverse_proxy frontend:80
 	}

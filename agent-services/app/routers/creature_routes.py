@@ -56,7 +56,7 @@ def serialize_creature_result(
 
 
 @router.post("/import/preview", response_model=CreatureImportResponse)
-async def preview_creature_import(
+def preview_creature_import(
     file: UploadFile = File(...),
     commit: bool = Query(
         default=False,
@@ -125,7 +125,7 @@ async def preview_creature_import(
     check_source_exists(source_id, database_url)
     suffix = validate_upload(file)
 
-    temp_path = await save_upload_to_temp_file(
+    temp_path = save_upload_to_temp_file(
         file=file,
         suffix=suffix,
         prefix="creature_import_",
@@ -179,7 +179,7 @@ class CreatureArchiveImportResponse(CreatureImportResponse):
 
 
 @router.post("/import/archive", response_model=CreatureArchiveImportResponse)
-async def import_creature_archive(
+def import_creature_archive(
     file: UploadFile = File(...),
     commit: bool = Query(
         default=False,
@@ -234,7 +234,7 @@ async def import_creature_archive(
 
     check_source_exists(source_id, database_url)
 
-    temp_path = await save_upload_to_temp_file(
+    temp_path = save_upload_to_temp_file(
         file=file,
         suffix=".zip",
         prefix="creature_archive_",

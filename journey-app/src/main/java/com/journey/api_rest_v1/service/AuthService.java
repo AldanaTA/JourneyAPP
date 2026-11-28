@@ -52,6 +52,12 @@ public interface AuthService {
      */
     void requestPasswordReset(ForgotPasswordRequest request, ClientInfo client);
 
+    /**
+     * Emails the user a reset link on an admin's request. Unlike {@link #requestPasswordReset}, it says why when
+     * no email can be sent (no email address, no password, blocked, too many recent emails).
+     */
+    void sendPasswordReset(UUID userId, ClientInfo client);
+
     /** Sets a new password with a token from a reset email and signs out every session of the user. */
     void resetPassword(ResetPasswordRequest request);
 }

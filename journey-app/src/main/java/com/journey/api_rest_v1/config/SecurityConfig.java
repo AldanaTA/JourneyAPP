@@ -17,6 +17,7 @@ import org.springframework.security.web.SecurityFilterChain;
  *   <li>Signing up, in, out, refreshing, and resetting a forgotten password; health; API docs: anyone.</li>
  *   <li>Reading the compendium, rules, and images (GET, and the POST filter-by-category searches): signed-in users.</li>
  *   <li>Creating, editing, or deleting compendium content: admins only (JWT scope {@code admin}).</li>
+ *   <li>User management under {@code /api/v1/admin}: admins only.</li>
  *   <li>Everything else (the current user, characters, ...): signed-in users.</li>
  * </ul>
  *
@@ -59,6 +60,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
                         "/api/v1/auth/refresh", "/api/v1/auth/logout",
                         "/api/v1/auth/password/forgot", "/api/v1/auth/password/reset").permitAll()
+                .requestMatchers("/api/v1/admin/**").hasAuthority("SCOPE_admin")
                 .requestMatchers(HttpMethod.GET, CONTENT).authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/v1/*/filter-by-category").authenticated()
                 .requestMatchers(CAMPAIGN_CONTENT).authenticated()

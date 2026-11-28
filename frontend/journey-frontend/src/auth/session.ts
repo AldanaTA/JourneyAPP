@@ -86,12 +86,17 @@ export function refreshSession(): Promise<boolean> {
  * fetch() for endpoints that need the signed-in user: adds the access token, and on a 401 refreshes the
  * session once and retries. Paths are relative to the API base URL ("/characters").
  */
-export async function authorizedFetch(path: string, init: RequestInit = {}): Promise<Response> {
+export function authorizedFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  return authorizedFetchUrl(`${API_BASE_URL}${path}`, init);
+}
+
+/** {@link authorizedFetch} for a full URL, e.g. the agent service (which accepts the same access tokens). */
+export async function authorizedFetchUrl(url: string, init: RequestInit = {}): Promise<Response> {
   const send = () => {
     const headers = new Headers(init.headers);
     const { accessToken } = useAuthStore.getState();
     if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
-    return fetch(`${API_BASE_URL}${path}`, { ...init, headers });
+    return fetch(url, { ...init, headers });
   };
   let response = await send();
   if (response.status === 401 && (await refreshSession())) {

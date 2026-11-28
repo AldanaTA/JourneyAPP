@@ -33,20 +33,26 @@ def validate_upload(file: UploadFile) -> str:
     return suffix
 
 
-async def save_upload_to_temp_file(
+def save_upload_to_temp_file(
     file: UploadFile,
     suffix: str,
     prefix: str,
 ) -> Path:
+    """Copies the upload to a temp file, refusing files over MAX_UPLOAD_MB.
+
+    Synchronous on purpose: the import routes are plain ``def`` functions, which FastAPI runs on a worker
+    thread, so a long import (AI extraction) never blocks the server's event loop (health checks, job status).
+    """
     temp_dir = Path(tempfile.mkdtemp(prefix=prefix))
     temp_path = temp_dir / f"uploaded_file{suffix}"
 
     total_size = 0
 
     try:
+        file.file.seek(0)
         with temp_path.open("wb") as buffer:
             while True:
-                chunk = await file.read(1024 * 1024)
+                chunk = file.file.read(1024 * 1024)
 
                 if not chunk:
                     break
@@ -66,6 +72,8 @@ async def save_upload_to_temp_file(
     except Exception:
         shutil.rmtree(temp_dir, ignore_errors=True)
         raise
+
+
 def check_source_exists(source_id: str, database_url: str) -> None:
     import psycopg
 

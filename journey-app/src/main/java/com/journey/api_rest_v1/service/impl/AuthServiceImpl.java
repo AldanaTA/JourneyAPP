@@ -257,19 +257,45 @@ public class AuthServiceImpl implements AuthService {
                 .flatMap(user -> identityRepository.findByUser_IdAndProvider(user.getId(), AuthProvider.PASSWORD))
                 .filter(identity -> resetTokenRepository.countByUserIdAndCreatedAtAfter(
                         identity.getUser().getId(), now.minus(RESET_WINDOW)) < MAX_RESETS_PER_WINDOW)
-                .ifPresent(identity -> {
-                    User user = identity.getUser();
-                    resetTokenRepository.invalidateAllForUser(user.getId(), now);
-                    String rawToken = TokenHashing.newToken();
-                    PasswordResetToken token = new PasswordResetToken();
-                    token.setUserId(user.getId());
-                    token.setTokenHash(TokenHashing.sha256(rawToken));
-                    token.setExpiresAt(now.plus(RESET_TOKEN_LIFETIME));
-                    token.setRequestedIp(client.ipAddress());
-                    resetTokenRepository.save(token);
-                    events.publishEvent(new PasswordResetRequestedEvent(user.getEmail(), user.getDisplayName(),
-                            rawToken, RESET_TOKEN_LIFETIME.toMinutes()));
-                });
+                .ifPresent(identity -> emailResetLink(identity.getUser(), client, now));
+    }
+
+    @Override
+    @Transactional
+    public void sendPasswordReset(UUID userId, ClientInfo client) {
+        OffsetDateTime now = now();
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        if (user.getDisabledAt() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This account is blocked; unblock it first");
+        }
+        if (user.getEmail() == null || user.getEmail().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This account has no email address");
+        }
+        if (identityRepository.findByUser_IdAndProvider(userId, AuthProvider.PASSWORD).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "This account signs in without a password, so there is nothing to reset");
+        }
+        // The same limit as the forgot-password form, so the user's inbox cannot be flooded from here either.
+        if (resetTokenRepository.countByUserIdAndCreatedAtAfter(userId, now.minus(RESET_WINDOW)) >= MAX_RESETS_PER_WINDOW) {
+            throw new TooManyRequestsException("Several reset emails were sent to this account in the last "
+                    + RESET_WINDOW.toMinutes() + " minutes. Try again later.", RESET_WINDOW.toSeconds());
+        }
+        emailResetLink(user, client, now);
+    }
+
+    /** Makes a new reset token (older ones stop working) and emails its link once the transaction commits. */
+    private void emailResetLink(User user, ClientInfo client, OffsetDateTime now) {
+        resetTokenRepository.invalidateAllForUser(user.getId(), now);
+        String rawToken = TokenHashing.newToken();
+        PasswordResetToken token = new PasswordResetToken();
+        token.setUserId(user.getId());
+        token.setTokenHash(TokenHashing.sha256(rawToken));
+        token.setExpiresAt(now.plus(RESET_TOKEN_LIFETIME));
+        token.setRequestedIp(client.ipAddress());
+        resetTokenRepository.save(token);
+        events.publishEvent(new PasswordResetRequestedEvent(user.getEmail(), user.getDisplayName(),
+                rawToken, RESET_TOKEN_LIFETIME.toMinutes()));
     }
 
     @Override
