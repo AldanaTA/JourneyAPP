@@ -10,6 +10,12 @@ services:
       - ${ASSET_STORAGE_HOST_DIR:-../data/assets}:/data/assets
     container_name: journey-agents
     restart: unless-stopped
+    # Keep at most 5 x 10 MB of logs (docker logs <name>).
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     # This folder's .env when run on its own; optional, since the root compose passes everything below.
     env_file:
       - path: .env
@@ -20,6 +26,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:-}
       JWT_SECRET: ${JWT_SECRET:-}
       MAX_WORKERS: ${MAX_WORKERS:-}
+      LOG_LEVEL: ${LOG_LEVEL_AGENTS:-INFO}
     ports:
       - "${AGENT_PORT:-8800}:8800"
     healthcheck:

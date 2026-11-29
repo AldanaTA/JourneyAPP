@@ -98,7 +98,7 @@ function MessageLine({ message: m }: { message: ChatMessage }) {
       </div>
       {m.kind === "ROLL" ? (
         <div className="mt-1 flex items-center gap-3">
-          <span className="flex h-10 min-w-10 items-center justify-center rounded-lg bg-slate-900 px-2 text-lg font-bold tabular-nums text-white">
+          <span className="keep-dark flex h-10 min-w-10 items-center justify-center rounded-lg bg-slate-900 px-2 text-lg font-bold tabular-nums text-white">
             {String(data.total ?? "?")}
           </span>
           <span className="min-w-0 flex-1 text-sm">
@@ -118,7 +118,7 @@ function MessageLine({ message: m }: { message: ChatMessage }) {
         <p className="mt-0.5 flex items-start gap-1.5 text-sm text-slate-800">
           <Swords size={14} className="mt-0.5 shrink-0 text-red-600" />
           <span>
-            <span className="mr-1 rounded bg-red-50 px-1 text-[11px] font-semibold uppercase text-red-700">{String(data.event ?? "combat")}</span>
+            <span className="mr-1 rounded bg-red-50 px-1 text-[0.6875rem] font-semibold uppercase text-red-700">{String(data.event ?? "combat")}</span>
             {m.body}
           </span>
         </p>
@@ -191,19 +191,19 @@ function Composer() {
     }
   };
 
-  const small = "rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm outline-none focus:border-violet-400";
+  const small = "rounded-lg border border-slate-200 bg-surface px-2 py-1.5 text-sm outline-none focus:border-violet-400";
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
         void send();
       }}
-      className="space-y-2 border-t border-slate-200 bg-white p-2"
+      className="space-y-2 border-t border-slate-200 bg-surface p-2"
     >
       <div className="flex flex-wrap items-center gap-1">
         {([["say", "Say", MessageSquare], ["roll", "Roll", Dices], ["combat", "Combat", Swords]] as const).map(([value, name, Icon]) => (
           <button key={value} type="button" onClick={() => setMode(value)} aria-pressed={mode === value}
-            className={cn("flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold", mode === value ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100")}>
+            className={cn("flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold", mode === value ? "keep-dark bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100")}>
             <Icon size={13} /> {name}
           </button>
         ))}
@@ -218,12 +218,12 @@ function Composer() {
             const on = to.includes(m.userId);
             return (
               <button key={m.userId} type="button" onClick={() => setTo(on ? to.filter((id) => id !== m.userId) : [...to, m.userId])}
-                className={cn("rounded-full border px-2 py-0.5 text-[11px] font-medium", on ? "border-violet-500 bg-violet-600 text-white" : "border-slate-200 text-slate-600")}>
+                className={cn("rounded-full border px-2 py-0.5 text-[0.6875rem] font-medium", on ? "border-violet-500 bg-violet-600 text-white" : "border-slate-200 text-slate-600")}>
                 {m.displayName}
               </button>
             );
           })}
-          <span className="self-center text-[11px] text-slate-500">{to.length ? "" : "Nobody picked: storytellers only"}</span>
+          <span className="self-center text-[0.6875rem] text-slate-500">{to.length ? "" : "Nobody picked: storytellers only"}</span>
         </div>
       )}
 
@@ -261,7 +261,7 @@ function Composer() {
             placeholder={mode === "say" ? (whisper ? "Whisper…" : "Message…") : "What happened (optional)"} className={cn(inputClass, "py-1.5")} />
         )}
         <button type="submit" disabled={busy} aria-label="Send"
-          className={cn("flex shrink-0 items-center justify-center gap-1 rounded-lg bg-violet-600 px-3 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50", mode === "roll" && "flex-1 py-2")}>
+          className={cn("flex shrink-0 items-center justify-center gap-1 rounded-lg bg-violet-600 px-3 text-sm font-semibold text-white hover:brightness-90 disabled:opacity-50", mode === "roll" && "flex-1 py-2")}>
           {mode === "roll" ? <><Dices size={16} /> Roll</> : <Send size={16} />}
         </button>
       </div>

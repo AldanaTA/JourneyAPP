@@ -1,0 +1,399 @@
+/*
+ * Themes, text size, and motion (see src/settings/preferences.ts). The app's components use Tailwind's color
+ * classes (bg-slate-50, text-violet-700, ...), which read CSS variables, so each theme redefines those variables
+ * instead of every component knowing about themes:
+ *
+ *   html[data-theme="light" | "dark" | "mint" | "contrast"]
+ *
+ * Surfaces have their own names (bg-page, bg-surface, bg-raised, bg-header) so "white" can stay white where it is
+ * text on a button.
+ *
+ * Compendium cards and detail dialogs were drawn with a dark palette (bg-slate-900, text-slate-100, text-white
+ * titles). They carry .themed-panel, which maps that palette onto the theme's panel colors (--pn-*): light panels in
+ * the light themes, the dark theme's own surfaces in dark. Small elements that are dark on purpose (a selected tab,
+ * a dark button) carry .keep-dark instead and stay dark in every theme.
+ */
+
+@theme {
+  /* The page behind everything, cards and dialogs, sheets and popovers, the top bar. */
+  --color-page: #f5efe7;
+  --color-surface: #ffffff;
+  --color-raised: #fffdfb;
+  --color-header: #2a1747;
+  /* The selected section in the top bar. */
+  --color-nav-active: #e2b44f;
+  --color-nav-active-text: #2a1747;
+  /* Gold accents (the brand, highlights). */
+  --color-gold: #c9962c;
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Light: purple and gold (the default)                                                            */
+/* ---------------------------------------------------------------------------------------------- */
+html {
+  color-scheme: light;
+  /* Text size: every rem in the app (text, spacing) scales with this. */
+  font-size: calc(100% * var(--font-scale, 1));
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Dark                                                                                           */
+/* ---------------------------------------------------------------------------------------------- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-page: #121019;
+  --color-surface: #1c1827;
+  --color-raised: #221d30;
+  --color-header: #0b0910;
+  --color-nav-active: #7c3aed;
+  --color-nav-active-text: #ffffff;
+  --color-gold: #e8bd5c;
+
+  --color-slate-50: #241f33;
+  --color-slate-100: #2b263c;
+  --color-slate-200: #3b3552;
+  --color-slate-300: #4e4868;
+  --color-slate-400: #8c86a6;
+  --color-slate-500: #a6a1bd;
+  --color-slate-600: #beb9d1;
+  --color-slate-700: #d3cfe2;
+  --color-slate-800: #e3e0ee;
+  --color-slate-900: #f2f0f8;
+  --color-slate-950: #faf9fd;
+
+  --color-violet-50: #251c3c;
+  --color-violet-100: #2f2452;
+  --color-violet-200: #3e306d;
+  --color-violet-300: #5c4a9c;
+  --color-violet-400: #9d88f2;
+  --color-violet-500: #8b5cf6;
+  --color-violet-600: #7c3aed;
+  --color-violet-700: #c4b5fd;
+  --color-violet-800: #ddd6fe;
+  --color-violet-900: #ede9fe;
+
+  --color-red-50: #2e1417;
+  --color-red-100: #3e181c;
+  --color-red-200: #5e242a;
+  --color-red-300: #823139;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #f05252;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+
+  --color-amber-50: #2c2210;
+  --color-amber-100: #3b2d13;
+  --color-amber-200: #5a451a;
+  --color-amber-300: #7b5e20;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #fbbf24;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+  --color-amber-950: #fffbeb;
+
+  --color-emerald-50: #10271f;
+  --color-emerald-100: #143427;
+  --color-emerald-200: #1f5b43;
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #34d399;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-emerald-950: #ecfdf5;
+
+  --color-sky-50: #0f2533;
+  --color-sky-100: #13304a;
+  --color-sky-700: #7dd3fc;
+  --color-sky-800: #bae6fd;
+
+  --background: #121019;
+  --foreground: #f2f0f8;
+  --card: #1c1827;
+  --card-foreground: #f2f0f8;
+  --popover: #221d30;
+  --popover-foreground: #f2f0f8;
+  --primary: #7c3aed;
+  --primary-foreground: #ffffff;
+  --secondary: #2b263c;
+  --secondary-foreground: #f2f0f8;
+  --muted: #2b263c;
+  --muted-foreground: #a6a1bd;
+  --accent: #2b263c;
+  --accent-foreground: #f2f0f8;
+  --border: #3b3552;
+  --input: #3b3552;
+  --ring: #8b5cf6;
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Mint: green with gold                                                                          */
+/* ---------------------------------------------------------------------------------------------- */
+html[data-theme="mint"] {
+  --color-page: #eaf5f0;
+  --color-surface: #ffffff;
+  --color-raised: #fafefc;
+  --color-header: #0f3b33;
+  --color-nav-active: #6fd8b4;
+  --color-nav-active-text: #06261f;
+  --color-gold: #c58b22;
+
+  /* The app's accent (violet) becomes mint and teal. */
+  --color-violet-50: #ecf8f3;
+  --color-violet-100: #d3f0e4;
+  --color-violet-200: #aae2cd;
+  --color-violet-300: #78cfb0;
+  --color-violet-400: #42b691;
+  --color-violet-500: #1d9c78;
+  --color-violet-600: #138467;
+  --color-violet-700: #0f6c55;
+  --color-violet-800: #0d5646;
+  --color-violet-900: #0b4539;
+  --color-indigo-500: #138467;
+  --color-indigo-600: #0f6c55;
+
+  --ring: #1d9c78;
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* High contrast: black on white, strong borders and focus                                        */
+/* ---------------------------------------------------------------------------------------------- */
+html[data-theme="contrast"] {
+  --color-page: #ffffff;
+  --color-surface: #ffffff;
+  --color-raised: #ffffff;
+  --color-header: #000000;
+  --color-nav-active: #ffffff;
+  --color-nav-active-text: #000000;
+  --color-gold: #7a5200;
+
+  --color-slate-50: #f2f2f2;
+  --color-slate-100: #e8e8e8;
+  --color-slate-200: #8f8f8f;
+  --color-slate-300: #6b6b6b;
+  --color-slate-400: #3b3b3b;
+  --color-slate-500: #2b2b2b;
+  --color-slate-600: #1f1f1f;
+  --color-slate-700: #141414;
+  --color-slate-800: #0a0a0a;
+  --color-slate-900: #000000;
+  --color-slate-950: #000000;
+
+  --color-violet-50: #f1ebff;
+  --color-violet-100: #e4d9ff;
+  --color-violet-200: #b99cff;
+  --color-violet-300: #6d42cf;
+  --color-violet-400: #5528bd;
+  --color-violet-500: #4a1fae;
+  --color-violet-600: #3d1497;
+  --color-violet-700: #300f7a;
+  --color-violet-800: #250b60;
+  --color-violet-900: #1b074a;
+
+  --color-red-50: #fff0f0;
+  --color-red-200: #c45050;
+  --color-red-300: #a83232;
+  --color-red-600: #a80000;
+  --color-red-700: #8a0000;
+  --color-amber-700: #6e4400;
+  --color-amber-800: #553400;
+  --color-emerald-700: #035c40;
+  --color-emerald-800: #024632;
+
+  --border: #6b6b6b;
+  --input: #6b6b6b;
+  --ring: #000000;
+  --muted-foreground: #1f1f1f;
+}
+
+html[data-theme="contrast"] :focus-visible {
+  outline: 3px solid #000000 !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #ffffff;
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Panels drawn with a dark palette follow the theme                                              */
+/* ---------------------------------------------------------------------------------------------- */
+
+/* Light and mint: light panels. (Values that use var() are resolved here, on <html>, per theme.) */
+html {
+  --pn-950: var(--color-raised);
+  --pn-900: var(--color-surface);
+  --pn-800: #f1f5f9;
+  --pn-700: #e2e8f0;
+  --pn-600: #cbd5e1;
+  --pn-500: #64748b;
+  --pn-400: #64748b;
+  --pn-300: #475569;
+  --pn-200: #334155;
+  --pn-100: #1e293b;
+  --pn-50: #0f172a;
+  --pn-title: #0f172a;
+  --pn-violet-100: var(--color-violet-800);
+  --pn-violet-200: var(--color-violet-800);
+  --pn-violet-300: var(--color-violet-700);
+  --pn-violet-400: var(--color-violet-600);
+  --pn-amber-200: #92400e;
+  --pn-amber-300: #b45309;
+  --pn-emerald-200: #065f46;
+  --pn-red-300: #b91c1c;
+  --pn-cyan-300: #0e7490;
+}
+
+html[data-theme="dark"] {
+  --pn-950: #17141f;
+  --pn-900: var(--color-surface);
+  --pn-800: #2b263c;
+  --pn-700: #3b3552;
+  --pn-600: #4e4868;
+  --pn-500: #8c86a6;
+  --pn-400: #a6a1bd;
+  --pn-300: #d3cfe2;
+  --pn-200: #e3e0ee;
+  --pn-100: #f2f0f8;
+  --pn-50: #faf9fd;
+  --pn-title: #ffffff;
+  --pn-violet-100: #ede9fe;
+  --pn-violet-200: #ddd6fe;
+  --pn-violet-300: #c4b5fd;
+  --pn-violet-400: #a78bfa;
+  --pn-amber-200: #fde68a;
+  --pn-amber-300: #fcd34d;
+  --pn-emerald-200: #a7f3d0;
+  --pn-red-300: #fca5a5;
+  --pn-cyan-300: #67e8f9;
+}
+
+html[data-theme="contrast"] {
+  --pn-950: #ffffff;
+  --pn-900: #ffffff;
+  --pn-800: #f2f2f2;
+  --pn-700: #6b6b6b;
+  --pn-600: #6b6b6b;
+  --pn-500: #1f1f1f;
+  --pn-400: #1f1f1f;
+  --pn-300: #000000;
+  --pn-200: #000000;
+  --pn-100: #000000;
+  --pn-50: #000000;
+  --pn-title: #000000;
+  --pn-amber-200: #553400;
+  --pn-amber-300: #553400;
+  --pn-emerald-200: #024632;
+  --pn-red-300: #8a0000;
+  --pn-cyan-300: #0b4f5c;
+}
+
+.themed-panel {
+  --color-slate-950: var(--pn-950);
+  --color-slate-900: var(--pn-900);
+  --color-slate-800: var(--pn-800);
+  --color-slate-700: var(--pn-700);
+  --color-slate-600: var(--pn-600);
+  --color-slate-500: var(--pn-500);
+  --color-slate-400: var(--pn-400);
+  --color-slate-300: var(--pn-300);
+  --color-slate-200: var(--pn-200);
+  --color-slate-100: var(--pn-100);
+  --color-slate-50: var(--pn-50);
+  --color-violet-100: var(--pn-violet-100);
+  --color-violet-200: var(--pn-violet-200);
+  --color-violet-300: var(--pn-violet-300);
+  --color-violet-400: var(--pn-violet-400);
+  --color-amber-200: var(--pn-amber-200);
+  --color-amber-300: var(--pn-amber-300);
+  --color-emerald-200: var(--pn-emerald-200);
+  --color-red-300: var(--pn-red-300);
+  --color-cyan-300: var(--pn-cyan-300);
+}
+
+/* White titles in these panels follow the theme; white text on a colored button or badge stays white. */
+.themed-panel [class~="text-white"]:not([class*="bg-"]) {
+  color: var(--pn-title);
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Small elements that are dark on purpose (a selected tab, a dark button) keep their palette     */
+/* ---------------------------------------------------------------------------------------------- */
+html[data-theme="dark"] .keep-dark,
+html[data-theme="contrast"] .keep-dark {
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-slate-950: #020617;
+  --color-violet-100: #ede9fe;
+  --color-violet-200: #ddd6fe;
+  --color-violet-300: #c4b5fd;
+  --color-violet-400: #a78bfa;
+  --color-violet-500: #8b5cf6;
+  --color-violet-600: #7c3aed;
+  --color-amber-200: #fde68a;
+  --color-amber-300: #fcd34d;
+  --color-emerald-200: #a7f3d0;
+  --color-red-300: #fca5a5;
+}
+
+/* In high contrast, the dark panels get brighter text and borders. */
+html[data-theme="contrast"] .keep-dark {
+  --color-slate-300: #f1f5f9;
+  --color-slate-400: #e2e8f0;
+  --color-slate-500: #cbd5e1;
+  --color-slate-600: #cbd5e1;
+  --color-slate-700: #94a3b8;
+  --color-slate-800: #000000;
+  --color-slate-900: #000000;
+  --color-slate-950: #000000;
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Focus, motion                                                                                  */
+/* ---------------------------------------------------------------------------------------------- */
+
+/* A visible focus ring for keyboard and switch users (mouse clicks do not show it). */
+:focus-visible {
+  outline: 2px solid var(--color-violet-500);
+  outline-offset: 2px;
+}
+
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) *,
+  html:not([data-motion="full"]) *::before,
+  html:not([data-motion="full"]) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Text for screen readers only (Tailwind's sr-only, available outside components too). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

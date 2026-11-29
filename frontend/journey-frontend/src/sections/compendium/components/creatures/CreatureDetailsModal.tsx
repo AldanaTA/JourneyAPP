@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { ReadAloudButton } from "@/accessibility/ReadAloudButton";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
@@ -44,23 +45,23 @@ function AbilityItem({ ability }: { ability: CreatureAbility }) {
       <div className="flex flex-wrap items-center gap-2">
         <h4 className="font-semibold text-white">{ability.name}</h4>
         {chips.map((chip) => (
-          <span key={chip} className="rounded-full bg-slate-900 px-2 py-0.5 text-[11px] text-slate-300">{chip}</span>
+          <span key={chip} className="rounded-full bg-slate-900 px-2 py-0.5 text-[0.6875rem] text-slate-300">{chip}</span>
         ))}
       </div>
       <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-200">{ability.effect}</p>
 
       {ability.trait && (
         <div className="mt-3 space-y-1.5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-cyan-300">Full trait</p>
+          <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-cyan-300">Full trait</p>
           <TraitAccordionItem trait={ability.trait} />
         </div>
       )}
 
       {ability.power && (
-        <details className="group mt-3 rounded-xl border border-slate-700 bg-slate-900/60 open:border-slate-500">
+        <details className="themed-panel group mt-3 rounded-xl border border-slate-700 bg-slate-900/60 open:border-slate-500">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-3 [&::-webkit-details-marker]:hidden">
             <span className="text-sm">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-cyan-300">Full power </span>
+              <span className="text-[0.6875rem] font-semibold uppercase tracking-wide text-cyan-300">Full power </span>
               <span className="font-semibold text-white">{ability.power.name}</span>
             </span>
             <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true" />
@@ -125,14 +126,14 @@ export function CreatureDetailsModal({ creature, isOpen, onClose }: CreatureDeta
   // Portaled to <body> so ancestors with backdrop-filter/transform cannot trap the fixed overlay.
   return createPortal(
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/80 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="creature-details-title"
-        className="h-[85dvh] w-full sm:h-auto sm:max-h-[90dvh] max-w-2xl overflow-y-auto overscroll-contain rounded-t-2xl border border-slate-700 bg-slate-900 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-slate-100 shadow-2xl sm:rounded-2xl"
+        className="themed-panel h-[85dvh] w-full sm:h-auto sm:max-h-[90dvh] max-w-2xl overflow-y-auto overscroll-contain rounded-t-2xl border border-slate-700 bg-slate-900 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-slate-100 shadow-2xl sm:rounded-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-700 sm:hidden" aria-hidden="true" />
@@ -143,17 +144,20 @@ export function CreatureDetailsModal({ creature, isOpen, onClose }: CreatureDeta
             <h2 id="creature-details-title" className="mt-1 text-2xl font-bold text-white">{creature.name}</h2>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close creature details"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700"
-            title="Close"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
+          <div className="flex shrink-0 items-start gap-2">
+            <ReadAloudButton title={creature.name} tone="dark" />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close creature details"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700"
+              title="Close"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-slate-300">
@@ -167,7 +171,7 @@ export function CreatureDetailsModal({ creature, isOpen, onClose }: CreatureDeta
         <div className="mt-5 grid grid-cols-4 gap-2 text-center text-sm">
           {stats.filter(([, value]) => value !== null).map(([label, value]) => (
             <div key={label} className="rounded-lg border border-slate-700 bg-slate-800/60 px-2 py-1.5">
-              <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</div>
+              <div className="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-400">{label}</div>
               <div className="font-semibold text-white">{value}</div>
             </div>
           ))}
@@ -238,7 +242,7 @@ export function CreatureDetailsModal({ creature, isOpen, onClose }: CreatureDeta
                   <div key={attack.name} className="rounded-xl border border-slate-700 bg-slate-800/60 p-3 text-sm">
                     <div className="flex flex-wrap items-center gap-2">
                       <h4 className="font-semibold text-white">{attack.name}</h4>
-                      <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[11px] text-slate-300">Attack</span>
+                      <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[0.6875rem] text-slate-300">Attack</span>
                     </div>
                     <p className="mt-1.5 text-slate-200">
                       {attack.skill}
@@ -251,7 +255,7 @@ export function CreatureDetailsModal({ creature, isOpen, onClose }: CreatureDeta
                           <span
                             key={property.name}
                             title={property.description}
-                            className="rounded-full border border-violet-500/40 bg-violet-500/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-violet-200"
+                            className="rounded-full border border-violet-500/40 bg-violet-500/10 px-2 py-0.5 text-[0.625rem] font-medium uppercase tracking-wide text-violet-200"
                           >
                             {property.name}
                           </span>

@@ -34,10 +34,10 @@ export default function JobTab() {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <section className="rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700">Job</p>
+            <p className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-violet-700">Job</p>
             {d.job ? (
               <button
                 type="button"
@@ -95,14 +95,14 @@ export default function JobTab() {
                     }
                     className={cn(
                       "flex min-w-0 flex-1 w-full items-start gap-3 rounded-xl border px-3 py-2 text-left",
-                      on ? "border-violet-300 bg-violet-50" : "border-slate-200 bg-white",
+                      on ? "border-violet-300 bg-violet-50" : "border-slate-200 bg-surface",
                       (ownedOtherwise || tooMuch) && "opacity-55",
                     )}
                   >
                     <span
                       className={cn(
                         "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border",
-                        on ? "border-violet-600 bg-violet-600 text-white" : "border-slate-300 bg-white",
+                        on ? "border-violet-600 bg-violet-600 text-white" : "border-slate-300 bg-surface",
                       )}
                     >
                       {on && <Check size={13} strokeWidth={3} />}

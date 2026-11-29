@@ -75,7 +75,7 @@ export function RuleSearch({ bookId, onSelect }: RuleSearchProps) {
 
   return (
     <div ref={containerRef} className="relative">
-      <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 shadow-sm focus-within:border-violet-400 focus-within:ring-2 focus-within:ring-violet-100">
+      <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-surface px-3 shadow-sm focus-within:border-violet-400 focus-within:ring-2 focus-within:ring-violet-100">
         <Search size={16} className="shrink-0 text-slate-400" aria-hidden="true" />
         <input
           type="search"
@@ -108,7 +108,7 @@ export function RuleSearch({ bookId, onSelect }: RuleSearchProps) {
       </div>
 
       {showResults && (
-        <div className="absolute inset-x-0 top-full z-30 mt-2 max-h-[60vh] overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
+        <div className="absolute inset-x-0 top-full z-30 mt-2 max-h-[60vh] overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-surface p-1 shadow-xl">
           {error ? (
             <p className="p-3 text-sm text-red-700">{error}</p>
           ) : results.length === 0 ? (
@@ -122,7 +122,7 @@ export function RuleSearch({ bookId, onSelect }: RuleSearchProps) {
                     onClick={() => select(result)}
                     className="block w-full rounded-lg px-3 py-2 text-left hover:bg-violet-50 focus-visible:bg-violet-50 focus-visible:outline-none"
                   >
-                    <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-violet-600">
+                    <span className="block text-[0.625rem] font-bold uppercase tracking-[0.16em] text-violet-600">
                       {result.chapterTitle}
                     </span>
                     <span className="block text-sm font-semibold text-slate-900">{result.sectionTitle}</span>

@@ -120,7 +120,7 @@ export default function TraitsTab() {
             update((x) => x.traits.forEach((t) => void (t.usesSpent = 0)));
             play.announce("rests: trait uses are back");
             play.notify("Trait uses reset");
-          }} className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-violet-700 shadow-sm">
+          }} className="rounded-lg bg-surface px-2.5 py-1 text-xs font-semibold text-violet-700 shadow-sm">
             Rest
           </button>
         </div>
@@ -139,10 +139,10 @@ export default function TraitsTab() {
                 summary={traitSummary(f)}
                 badges={
                   <>
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">LVL {t.lvl}</span>
-                    <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[11px] font-medium text-violet-700">{SOURCE_LABELS[t.source]}</span>
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-slate-600">LVL {t.lvl}</span>
+                    <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[0.6875rem] font-medium text-violet-700">{SOURCE_LABELS[t.source]}</span>
                     {Object.keys(t.edits).length > 0 && (
-                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">Customized</span>
+                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[0.6875rem] font-medium text-amber-800">Customized</span>
                     )}
                   </>
                 }
@@ -156,13 +156,13 @@ export default function TraitsTab() {
                     <>
                       {(f.mpCost || f.epCost) ? (
                         <button type="button" onClick={() => spend(t)} title="Spends the cost from your capacities"
-                          className="rounded-lg bg-violet-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm hover:bg-violet-700">
+                          className="rounded-lg bg-violet-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm hover:brightness-90">
                           Spend {[f.mpCost ? `${f.mpCost} MP` : null, f.epCost ? `${f.epCost} EP` : null].filter(Boolean).join(" ")}
                         </button>
                       ) : null}
                       {f.traitUses ? (
                         <button type="button" onClick={() => use(t)} disabled={t.usesSpent >= f.traitUses} title="Spend one use"
-                          className="rounded-lg border border-violet-300 bg-white px-2.5 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-50 disabled:opacity-40">
+                          className="rounded-lg border border-violet-300 bg-surface px-2.5 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-50 disabled:opacity-40">
                           Use · {Math.max(0, f.traitUses - t.usesSpent)}/{f.traitUses}
                         </button>
                       ) : null}

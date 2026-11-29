@@ -103,7 +103,7 @@ export function CompendiumSearch({ sourceIds, hint }: { sourceIds: string[] | nu
           <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search traits, creatures, rules…" aria-label="Search" className={cn(inputClass, "py-1.5 pl-8")} />
         </div>
-        <select value={scope} onChange={(e) => setScope(e.target.value as Scope)} aria-label="Search in" className="rounded-lg border border-slate-200 bg-white px-2 text-sm">
+        <select value={scope} onChange={(e) => setScope(e.target.value as Scope)} aria-label="Search in" className="rounded-lg border border-slate-200 bg-surface px-2 text-sm">
           {SCOPES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
       </div>
@@ -115,7 +115,7 @@ export function CompendiumSearch({ sourceIds, hint }: { sourceIds: string[] | nu
           {hits.map((h) => (
             <li key={`${h.kind}:${h.id}`}>
               <button type="button" onClick={() => setOpen(h)} className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-slate-50">
-                <span className="mt-0.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-500">
+                <span className="mt-0.5 rounded bg-slate-100 px-1.5 py-0.5 text-[0.625rem] font-semibold uppercase text-slate-500">
                   {h.kind === "rules" ? "Rule" : KINDS[h.kind].singular}
                 </span>
                 <span className="min-w-0 flex-1">

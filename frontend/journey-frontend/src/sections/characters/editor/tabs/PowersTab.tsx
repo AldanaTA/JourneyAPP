@@ -136,9 +136,9 @@ export default function PowersTab() {
                     summary={`Cost: ${powerCost(f)}`}
                     badges={
                       <>
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">LVL {p.lvl}</span>
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-slate-600">LVL {p.lvl}</span>
                         {Object.keys(p.edits).length > 0 && (
-                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">Customized</span>
+                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[0.6875rem] font-medium text-amber-800">Customized</span>
                         )}
                       </>
                     }
@@ -150,7 +150,7 @@ export default function PowersTab() {
                     actions={
                       play && (
                         <button type="button" onClick={() => cast(p)} title="Cast: spends the cost from your capacities"
-                          className="rounded-lg bg-violet-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm hover:bg-violet-700">
+                          className="rounded-lg bg-violet-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm hover:brightness-90">
                           Cast
                         </button>
                       )

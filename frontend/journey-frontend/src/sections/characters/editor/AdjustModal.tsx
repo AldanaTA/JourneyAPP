@@ -59,14 +59,14 @@ export function AdjustModal({
                       : "border-violet-300 bg-violet-50 text-violet-800",
                 )}
               >
-                <div className="text-[11px] font-bold uppercase tracking-wide opacity-80">{pool.label}</div>
+                <div className="text-[0.6875rem] font-bold uppercase tracking-wide opacity-80">{pool.label}</div>
                 <div className="flex items-baseline justify-center gap-1.5">
                   <span key={pool.value} className="animate-in zoom-in-90 fade-in text-3xl font-bold tabular-nums duration-200">
                     {pool.kind === "balance" ? signed(pool.value) : pool.value}
                   </span>
                   {delta !== 0 && <span className="text-sm font-semibold tabular-nums opacity-80">({signed(delta)})</span>}
                 </div>
-                <div className="text-[11px] opacity-75">
+                <div className="text-[0.6875rem] opacity-75">
                   {pool.kind === "balance" ? (pool.value === 0 ? "Balanced" : "Must end at 0") : empty ? "None left" : "left to spend"}
                 </div>
               </div>

@@ -78,7 +78,7 @@ export default function NotesBrowser({ compact = false }: { compact?: boolean })
     <div className="space-y-3">
       {!compact && (
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-600">Storytellers only</p>
+          <p className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-violet-600">Storytellers only</p>
           <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Notes</h2>
         </div>
       )}
@@ -93,7 +93,7 @@ export default function NotesBrowser({ compact = false }: { compact?: boolean })
           {results?.length === 0 && <EmptyNote>No note matches.</EmptyNote>}
           {results?.map((r) => (
             <li key={r.id}>
-              <button type="button" onClick={() => setNoteId(r.id)} className="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-left hover:border-violet-300">
+              <button type="button" onClick={() => setNoteId(r.id)} className="block w-full rounded-xl border border-slate-200 bg-surface px-3 py-2 text-left hover:border-violet-300">
                 <span className="block text-sm font-semibold text-slate-900">{r.title}</span>
                 <span className="block text-xs text-slate-500">{r.snippet.replace(/«|»/g, "")}</span>
               </button>
@@ -120,7 +120,7 @@ export default function NotesBrowser({ compact = false }: { compact?: boolean })
           <ul className="space-y-1.5">
             {subfolders.map((f) => (
               <li key={f.id}>
-                <button type="button" onClick={() => setFolderId(f.id)} className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left hover:border-violet-300">
+                <button type="button" onClick={() => setFolderId(f.id)} className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-surface px-3 py-2 text-left hover:border-violet-300">
                   <Folder size={16} className="text-amber-500" />
                   <span className="flex-1 text-sm font-medium text-slate-900">{f.name}</span>
                   <ChevronRight size={15} className="text-slate-400" />
@@ -129,7 +129,7 @@ export default function NotesBrowser({ compact = false }: { compact?: boolean })
             ))}
             {notes.map((n) => (
               <li key={n.id}>
-                <button type="button" onClick={() => setNoteId(n.id)} className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left hover:border-violet-300">
+                <button type="button" onClick={() => setNoteId(n.id)} className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-surface px-3 py-2 text-left hover:border-violet-300">
                   <FileText size={16} className="text-violet-500" />
                   <span className="flex-1 text-sm font-medium text-slate-900">{n.title}</span>
                 </button>
@@ -244,14 +244,14 @@ function NoteEditor({ noteId, folders, onBack, compact }: {
         <>
           <input value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Note title" className={cn(inputClass, "text-lg font-semibold")} />
           {preview ? (
-            <div className="min-h-[200px] rounded-xl border border-slate-200 bg-white p-4"><NoteMarkdown body={body} /></div>
+            <div className="min-h-[200px] rounded-xl border border-slate-200 bg-surface p-4"><NoteMarkdown body={body} /></div>
           ) : (
             <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={compact ? 10 : 18} aria-label="Note text" placeholder="Write in markdown…" className={cn(inputClass, "resize-y font-mono text-sm")} />
           )}
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
             <label className="flex items-center gap-2">
               Folder
-              <select value={folderId} onChange={(e) => setFolderId(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs">
+              <select value={folderId} onChange={(e) => setFolderId(e.target.value)} className="rounded-lg border border-slate-200 bg-surface px-2 py-1 text-xs">
                 <option value="">Top level</option>
                 {folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
               </select>

@@ -69,7 +69,7 @@ function SelectButton({ label, value, onClick, disabled }: { label: string; valu
         disabled={disabled}
         className={cn(
           "flex min-w-0 max-w-[65%] items-center gap-1 rounded-lg border px-3 py-1.5 text-sm font-semibold transition",
-          value ? "border-slate-200 bg-white text-slate-900 hover:border-violet-300" : "border-violet-300 bg-violet-50 text-violet-700 hover:bg-violet-100",
+          value ? "border-slate-200 bg-surface text-slate-900 hover:border-violet-300" : "border-violet-300 bg-violet-50 text-violet-700 hover:bg-violet-100",
           disabled && "pointer-events-none",
         )}
       >
@@ -133,7 +133,7 @@ export default function IdentityTab() {
                     onClick={() => update((x) => void (x.size = size))}
                     className={cn(
                       "rounded-full border px-2.5 py-1 text-xs font-semibold",
-                      d.size === size ? "border-violet-500 bg-violet-600 text-white" : "border-slate-200 bg-white text-slate-600",
+                      d.size === size ? "border-violet-500 bg-violet-600 text-white" : "border-slate-200 bg-surface text-slate-600",
                     )}
                   >
                     {SIZE_NAMES[size]}
@@ -159,7 +159,7 @@ export default function IdentityTab() {
                       onClick={() => update((x) => void (x.languageRaceId = race.id))}
                       className={cn(
                         "flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left text-sm",
-                        chosen ? "border-violet-400 bg-violet-50" : "border-slate-200 bg-white",
+                        chosen ? "border-violet-400 bg-violet-50" : "border-slate-200 bg-surface",
                       )}
                     >
                       <span
@@ -168,7 +168,7 @@ export default function IdentityTab() {
                           chosen ? "border-violet-600 bg-violet-600" : "border-slate-300",
                         )}
                       >
-                        {chosen && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+                        {chosen && <span className="h-1.5 w-1.5 rounded-full bg-surface" />}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium text-slate-900">{race.languages || "No languages listed"}</span>
@@ -259,14 +259,14 @@ function RacialTraits() {
                 onClick={() => toggle(trait, race, on)}
                 className={cn(
                   "flex min-w-0 flex-1 w-full items-center gap-3 rounded-xl border px-3 py-2 text-left",
-                  on ? "border-violet-300 bg-violet-50" : "border-slate-200 bg-white",
+                  on ? "border-violet-300 bg-violet-50" : "border-slate-200 bg-surface",
                   (tooMuch || ownedOtherwise) && "opacity-55",
                 )}
               >
                 <span
                   className={cn(
                     "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border",
-                    on ? "border-violet-600 bg-violet-600 text-white" : "border-slate-300 bg-white",
+                    on ? "border-violet-600 bg-violet-600 text-white" : "border-slate-300 bg-surface",
                   )}
                 >
                   {on && (mixed ? <Check size={13} strokeWidth={3} /> : <Lock size={11} />)}

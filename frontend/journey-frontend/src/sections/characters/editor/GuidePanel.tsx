@@ -239,17 +239,17 @@ export function GuidePanel({ step, onStep }: { step: number; onStep: (step: numb
   const go = (to: number) => onStep(to, STEPS[to].tab);
 
   return (
-    <section className="mb-4 rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 to-white p-4 shadow-sm">
+    <section className="mb-4 rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 to-surface p-4 shadow-sm">
       <div className="flex items-center gap-2">
         <Compass size={16} className="text-violet-600" />
-        <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700">
+        <span className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-violet-700">
           Step {step + 1} of {STEPS.length}
         </span>
         <button type="button" onClick={() => setCollapsed(!collapsed)} className="ml-auto text-xs font-medium text-violet-700">
           {collapsed ? "Show tips" : "Hide tips"}
         </button>
         <button type="button" onClick={() => setGuided(false)} aria-label="Leave the guide" title="Leave the guide"
-          className="rounded-lg p-1 text-slate-400 hover:bg-white hover:text-slate-700">
+          className="rounded-lg p-1 text-slate-400 hover:bg-surface hover:text-slate-700">
           <X size={15} />
         </button>
       </div>
@@ -263,20 +263,20 @@ export function GuidePanel({ step, onStep }: { step: number; onStep: (step: numb
         ))}
       </div>
       {!collapsed && <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-700">{current.explain()}</div>}
-      <div className="mt-3 rounded-xl bg-white/80 px-3 py-2 ring-1 ring-violet-100"><current.Status /></div>
+      <div className="mt-3 rounded-xl bg-surface/80 px-3 py-2 ring-1 ring-violet-100"><current.Status /></div>
       <div className="mt-3 flex items-center justify-between gap-2">
         <button type="button" disabled={step === 0} onClick={() => go(step - 1)}
-          className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-white disabled:opacity-30">
+          className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-surface disabled:opacity-30">
           <ArrowLeft size={15} /> Back
         </button>
         {step < STEPS.length - 1 ? (
           <button type="button" onClick={() => go(step + 1)}
-            className="flex items-center gap-1 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-violet-700">
+            className="flex items-center gap-1 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:brightness-90">
             Next: {STEPS[step + 1].title} <ArrowRight size={15} />
           </button>
         ) : (
           <button type="button" onClick={() => setGuided(false)}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">
+            className="keep-dark rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">
             Close the guide
           </button>
         )}

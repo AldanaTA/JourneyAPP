@@ -37,7 +37,7 @@ export default function PlayersTool() {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700">Party</h3>
+        <h3 className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-violet-700">Party</h3>
         <button type="button" onClick={reload} aria-label="Refresh" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
           <RefreshCw size={14} />
         </button>
@@ -47,7 +47,7 @@ export default function PlayersTool() {
         {members.map((m) => {
           const theirs = (characters ?? []).filter((c) => c.playerId === m.userId);
           return (
-            <li key={m.userId} className="rounded-xl border border-slate-200 bg-white p-2.5">
+            <li key={m.userId} className="rounded-xl border border-slate-200 bg-surface p-2.5">
               <div className="flex items-center gap-2">
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-600">
                   {m.role === "OWNER" ? <Crown size={15} /> : m.role === "STORYTELLER" ? <Shield size={15} /> : <UserRound size={15} />}

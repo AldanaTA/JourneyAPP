@@ -5,7 +5,7 @@ import { blockUser, listUsers, sendPasswordReset, setUserAdmin, unblockUser } fr
 import { useAuthStore } from "@/auth/authStore";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-import { ConfirmDialog, EmptyNote, inputClass } from "../characters/editor/ui";
+import { ConfirmDialog, EmptyNote, Modal, SecondaryButton, inputClass } from "../characters/editor/ui";
 
 const PAGE_SIZE = 25;
 
@@ -73,10 +73,12 @@ export default function AdminUsers() {
     }
   };
 
-  const block = (user: AdminUser) =>
+  const block = (user: AdminUser, reason: string) =>
     act(user, async () => {
-      replace(await blockUser(user.id));
-      setNotice(`${user.displayName} is blocked and was signed out everywhere.`);
+      replace(await blockUser(user.id, reason));
+      setNotice(
+        `${user.displayName} is blocked and was signed out everywhere.${user.email ? " The reason was emailed to them." : ""}`,
+      );
     });
   const unblock = (user: AdminUser) =>
     act(user, async () => {
@@ -126,7 +128,7 @@ export default function AdminUsers() {
               }}
               className={cn(
                 "rounded-full border px-3 py-1 text-xs font-semibold",
-                status === f.value ? "border-violet-500 bg-violet-600 text-white" : "border-slate-200 bg-white text-slate-600",
+                status === f.value ? "border-violet-500 bg-violet-600 text-white" : "border-slate-200 bg-surface text-slate-600",
               )}
             >
               {f.label}
@@ -153,7 +155,7 @@ export default function AdminUsers() {
               <li
                 key={user.id}
                 className={cn(
-                  "rounded-2xl border bg-white p-4 shadow-sm",
+                  "rounded-2xl border bg-surface p-4 shadow-sm",
                   user.blockedAt ? "border-red-200 bg-red-50/40" : "border-slate-200",
                 )}
               >
@@ -162,20 +164,23 @@ export default function AdminUsers() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="truncate font-semibold text-slate-900">{user.displayName}</span>
                       {user.headAdmin ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[0.6875rem] font-bold text-amber-800">
                           <Crown size={12} /> Head admin
                         </span>
                       ) : (
                         user.admin && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-700">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-[0.6875rem] font-bold text-violet-700">
                             <ShieldCheck size={12} /> Admin
                           </span>
                         )
                       )}
                       {user.blockedAt && (
-                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">
+                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-[0.6875rem] font-bold text-red-700">
                           Blocked {formatDate(user.blockedAt)}
                         </span>
+                      )}
+                      {user.blockedAt && user.blockedReason && (
+                        <span className="basis-full text-xs text-red-700">Reason: {user.blockedReason}</span>
                       )}
                       {isMe && <span className="text-xs text-slate-500">(you)</span>}
                     </div>
@@ -199,7 +204,7 @@ export default function AdminUsers() {
                             ? "Email a password reset link"
                             : "Needs an email address and a password sign-in"
                       }
-                      className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-surface px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Mail size={15} /> Reset password
                     </button>
@@ -209,7 +214,7 @@ export default function AdminUsers() {
                         disabled={busy}
                         onClick={() => setConfirmAdmin(user)}
                         className={cn(
-                          "flex items-center gap-1.5 rounded-lg border bg-white px-3 py-1.5 text-sm font-semibold disabled:opacity-50",
+                          "flex items-center gap-1.5 rounded-lg border bg-surface px-3 py-1.5 text-sm font-semibold disabled:opacity-50",
                           user.admin
                             ? "border-slate-200 text-slate-700 hover:bg-slate-50"
                             : "border-violet-200 text-violet-700 hover:bg-violet-50",
@@ -226,7 +231,7 @@ export default function AdminUsers() {
                           type="button"
                           disabled={busy}
                           onClick={() => void unblock(user)}
-                          className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
+                          className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-surface px-3 py-1.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
                         >
                           <Unlock size={15} /> Unblock
                         </button>
@@ -235,7 +240,7 @@ export default function AdminUsers() {
                           type="button"
                           disabled={busy}
                           onClick={() => setConfirmBlock(user)}
-                          className="flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                          className="flex items-center gap-1.5 rounded-lg border border-red-200 bg-surface px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
                         >
                           <Ban size={15} /> Block
                         </button>
@@ -274,15 +279,13 @@ export default function AdminUsers() {
       )}
 
       {confirmBlock && (
-        <ConfirmDialog
-          title={`Block ${confirmBlock.displayName}?`}
-          message="They are signed out on every device at once and cannot sign in or reset their password until you unblock them. Their characters and campaigns are kept."
-          confirmLabel="Block"
+        <BlockDialog
+          user={confirmBlock}
           onClose={() => setConfirmBlock(null)}
-          onConfirm={() => {
+          onBlock={(reason) => {
             const user = confirmBlock;
             setConfirmBlock(null);
-            void block(user);
+            void block(user, reason);
           }}
         />
       )}
@@ -322,5 +325,50 @@ export default function AdminUsers() {
         />
       )}
     </div>
+  );
+}
+
+/** Asks why: the reason is emailed to the user and shown when they try to sign in. */
+function BlockDialog({ user, onBlock, onClose }: { user: AdminUser; onBlock: (reason: string) => void; onClose: () => void }) {
+  const [reason, setReason] = useState("");
+  return (
+    <Modal
+      title={`Block ${user.displayName}?`}
+      onClose={onClose}
+      footer={
+        <>
+          <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
+          <button
+            type="button"
+            disabled={!reason.trim()}
+            onClick={() => onBlock(reason.trim())}
+            className="rounded-lg bg-red-600 px-3.5 py-2 text-sm font-semibold text-white hover:brightness-90 disabled:opacity-50"
+          >
+            Block
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-3 text-sm text-slate-700">
+        <p>
+          They are signed out on every device at once and cannot sign in or reset their password until you unblock them.
+          Their characters and campaigns are kept.
+        </p>
+        <label className="block space-y-1">
+          <span className="block font-medium text-slate-800">Reason</span>
+          <textarea
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            rows={3}
+            maxLength={1000}
+            placeholder="e.g. Repeated spam in campaign chats"
+            className={cn(inputClass, "resize-y")}
+          />
+          <span className="block text-xs text-slate-500">
+            {user.email ? `Emailed to ${user.email} and shown when they try to sign in.` : "They have no email address; it is shown when they try to sign in."}
+          </span>
+        </label>
+      </div>
+    </Modal>
   );
 }

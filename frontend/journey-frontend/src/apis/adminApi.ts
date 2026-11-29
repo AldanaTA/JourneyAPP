@@ -27,6 +27,8 @@ export interface AdminUser {
   /** The head admin: cannot be blocked or lose admin rights. */
   headAdmin: boolean;
   blockedAt: string | null;
+  /** Why the account was blocked (emailed to the user). */
+  blockedReason: string | null;
   lastLoginAt: string | null;
   createdAt: string | null;
   canResetPassword: boolean;
@@ -51,8 +53,14 @@ export async function listUsers(
   return parse(await authorizedFetch(`/admin/users?${params}`, { signal }));
 }
 
-export async function blockUser(id: string): Promise<AdminUser> {
-  return parse(await authorizedFetch(`/admin/users/${encodeURIComponent(id)}/block`, { method: "POST" }));
+export async function blockUser(id: string, reason: string): Promise<AdminUser> {
+  return parse(
+    await authorizedFetch(`/admin/users/${encodeURIComponent(id)}/block`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
+    }),
+  );
 }
 
 export async function unblockUser(id: string): Promise<AdminUser> {

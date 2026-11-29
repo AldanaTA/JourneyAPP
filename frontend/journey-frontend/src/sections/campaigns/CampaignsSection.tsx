@@ -72,7 +72,7 @@ function CampaignsSection() {
   return (
     <div className="space-y-4 pb-20">
       <header className="pt-1">
-        <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-violet-600">Adventures</p>
+        <p className="mb-1 text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-violet-600">Adventures</p>
         <h2 className="m-0 text-3xl font-semibold tracking-tight text-slate-900">Campaigns</h2>
       </header>
 
@@ -86,7 +86,7 @@ function CampaignsSection() {
             onClick={() => setTab(t.value)}
             className={cn(
               "flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium transition",
-              tab === t.value ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900",
+              tab === t.value ? "bg-surface text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900",
             )}
           >
             {t.value === "storyteller" && <Crown size={14} />}
@@ -113,7 +113,7 @@ function CampaignsSection() {
           value={sort}
           onChange={(event) => setSort(event.target.value as Sort)}
           aria-label="Sort campaigns"
-          className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 outline-none focus:border-violet-400"
+          className="rounded-lg border border-slate-200 bg-surface px-2 py-1.5 text-sm text-slate-700 outline-none focus:border-violet-400"
         >
           {SORTS.map((s) => (
             <option key={s.value} value={s.value}>
@@ -129,7 +129,7 @@ function CampaignsSection() {
           <Spinner className="h-5 w-5" /> Loading…
         </div>
       ) : shown.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-slate-300 bg-white/60 px-4 py-8 text-center text-sm text-slate-500">
+        <p className="rounded-2xl border border-dashed border-slate-300 bg-surface/60 px-4 py-8 text-center text-sm text-slate-500">
           {campaigns?.length === 0
             ? "No campaigns yet. Tap + to create one or join with a code."
             : search.trim()
@@ -145,7 +145,7 @@ function CampaignsSection() {
               <button
                 type="button"
                 onClick={() => navigate(`/campaigns/${c.id}`)}
-                className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm transition hover:border-violet-300"
+                className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-surface p-3 text-left shadow-sm transition hover:border-violet-300"
               >
                 <span
                   className={cn(
@@ -243,7 +243,7 @@ function AddCampaignModal({ onClose, onDone }: { onClose: () => void; onDone: (c
             }}
             className={cn(
               "flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium transition",
-              mode === value ? "bg-white text-slate-900 shadow-sm" : "text-slate-600",
+              mode === value ? "bg-surface text-slate-900 shadow-sm" : "text-slate-600",
             )}
           >
             <Icon size={15} /> {label}

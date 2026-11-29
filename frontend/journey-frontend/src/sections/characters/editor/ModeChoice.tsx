@@ -4,7 +4,7 @@ import { Compass, PenLine, X } from "lucide-react";
 export default function ModeChoice({ onPick, onCancel }: { onPick: (guided: boolean) => void; onCancel: () => void }) {
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center gap-3 bg-[#201a12] px-3 py-3 text-white">
+      <header className="flex items-center gap-3 bg-header px-3 py-3 text-white">
         <button
           type="button"
           onClick={onCancel}
@@ -22,7 +22,7 @@ export default function ModeChoice({ onPick, onCancel }: { onPick: (guided: bool
             <p className="mt-1 text-sm text-slate-600">You can leave the guide at any time and keep going on your own.</p>
           </div>
           <button type="button" onClick={() => onPick(true)}
-            className="flex w-full items-start gap-4 rounded-2xl border-2 border-violet-300 bg-white p-4 text-left shadow-sm transition hover:border-violet-500">
+            className="flex w-full items-start gap-4 rounded-2xl border-2 border-violet-300 bg-surface p-4 text-left shadow-sm transition hover:border-violet-500">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700"><Compass size={24} /></span>
             <span>
               <span className="block text-lg font-semibold text-slate-900">Guided</span>
@@ -33,7 +33,7 @@ export default function ModeChoice({ onPick, onCancel }: { onPick: (guided: bool
             </span>
           </button>
           <button type="button" onClick={() => onPick(false)}
-            className="flex w-full items-start gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-violet-300">
+            className="flex w-full items-start gap-4 rounded-2xl border border-slate-200 bg-surface p-4 text-left shadow-sm transition hover:border-violet-300">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700"><PenLine size={24} /></span>
             <span>
               <span className="block text-lg font-semibold text-slate-900">Unguided</span>

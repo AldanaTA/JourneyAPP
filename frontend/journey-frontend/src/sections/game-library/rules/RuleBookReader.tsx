@@ -5,6 +5,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, ListTree } from "lucide-react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { getRuleBook, getRuleChapter } from "../../../apis/rulesApi";
 import type { RuleBook, RuleChapter, RuleSearchResult, RuleSection } from "../../../models/Rules";
+import { ReadAloudButton } from "@/accessibility/ReadAloudButton";
 import { Spinner } from "@/components/ui/spinner";
 import { NoContent } from "../../compendium/components/NoContent";
 import { RuleContents } from "./RuleContents";
@@ -134,18 +135,27 @@ function RuleBookReader() {
         <BackToLibrary />
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-600">{book.data.title}</p>
+            <p className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-violet-600">{book.data.title}</p>
             <h2 className="text-2xl font-semibold tracking-tight text-slate-900 md:text-3xl">
               {summary ? `${summary.sortOrder}. ${summary.title}` : chapter.status === "ready" ? chapter.data.title : "Chapter"}
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={() => setContentsOpen(true)}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 md:hidden"
-          >
-            <ListTree size={16} /> Contents
-          </button>
+          <div className="flex gap-2">
+            {chapter.status === "ready" && chapter.data.sections.length > 0 && (
+              <ReadAloudButton
+                title={chapter.data.title}
+                target={() => document.getElementById("chapter-text")}
+                className="[&_button]:rounded-xl [&_button]:shadow-sm"
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => setContentsOpen(true)}
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-surface px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 md:hidden"
+            >
+              <ListTree size={16} /> Contents
+            </button>
+          </div>
         </div>
         <RuleSearch bookId={bookId} onSelect={openSearchResult} />
       </header>
@@ -153,12 +163,12 @@ function RuleBookReader() {
       <div className="grid gap-4 md:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="hidden md:block">
           <div className="sticky top-4 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-slate-50 p-3 shadow-sm">
-            <p className="mb-2 px-2 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">Contents</p>
+            <p className="mb-2 px-2 text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-slate-500">Contents</p>
             {contents}
           </div>
         </aside>
 
-        <main className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-6">
+        <section aria-label="Chapter" className="min-w-0 rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm md:p-6">
           {chapter.status === "loading" && <LoadingPanel message="Loading chapter…" />}
           {chapter.status === "error" && <ErrorPanel message={chapter.message} onRetry={retry} />}
           {chapter.status === "ready" && (
@@ -185,7 +195,7 @@ function RuleBookReader() {
               </Link>
             )}
           </nav>
-        </main>
+        </section>
       </div>
 
       {contentsOpen && <ContentsSheet onClose={() => setContentsOpen(false)}>{contents}</ContentsSheet>}
@@ -200,7 +210,7 @@ function ChapterBody({ chapter, onOpenEntity }: { chapter: RuleChapter; onOpenEn
     return <NoContent message="This chapter is empty" />;
   }
   return (
-    <article>
+    <article id="chapter-text">
       {chapter.sections.map((section) => {
         const level = Math.min(Math.max(section.level, 1), 6);
         // The page title is the <h2>, so section headings start at <h3>.
@@ -248,7 +258,7 @@ function ErrorPanel({ message, onRetry }: { message: string; onRetry: () => void
       <button
         type="button"
         onClick={onRetry}
-        className="mt-3 rounded-lg border border-red-300 bg-white px-3 py-1.5 font-medium hover:bg-red-100"
+        className="mt-3 rounded-lg border border-red-300 bg-surface px-3 py-1.5 font-medium hover:bg-red-100"
       >
         Try again
       </button>
@@ -272,16 +282,16 @@ function ContentsSheet({ onClose, children }: { onClose: () => void; children: R
   }, [onClose]);
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Contents"
-        className="h-[85dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl border border-slate-200 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl"
+        className="h-[85dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl border border-slate-200 bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-300" aria-hidden="true" />
-        <p className="mb-2 px-2 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">Contents</p>
+        <p className="mb-2 px-2 text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-slate-500">Contents</p>
         {children}
       </div>
     </div>,

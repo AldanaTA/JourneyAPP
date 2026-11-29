@@ -48,7 +48,7 @@ export default function AdminContent() {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm">
         <label className="block space-y-1">
           <span className="block text-xs font-semibold uppercase tracking-wide text-slate-500">Content source</span>
           <select value={sourceId} onChange={(event) => setSourceId(event.target.value)} className={inputClass}>
@@ -74,7 +74,7 @@ export default function AdminContent() {
               onClick={() => setKind(id)}
               className={cn(
                 "flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold",
-                kind === id ? "border-violet-500 bg-violet-600 text-white" : "border-slate-200 bg-white text-slate-600",
+                kind === id ? "border-violet-500 bg-violet-600 text-white" : "border-slate-200 bg-surface text-slate-600",
               )}
             >
               <Icon size={14} /> {label}

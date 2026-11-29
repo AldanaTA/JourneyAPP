@@ -44,10 +44,17 @@ public class AdminUserController {
         return ResponseEntity.ok(service.list(q, status, page, size));
     }
 
-    /** Blocks the user: they are signed out everywhere and cannot sign in until unblocked. */
+    /**
+     * Blocks the user with a reason (emailed to them): they are signed out everywhere and cannot sign in until
+     * unblocked.
+     */
     @PostMapping("/{userId}/block")
-    public ResponseEntity<AdminUserDto> block(@PathVariable UUID userId) {
-        return ResponseEntity.ok(service.block(currentUser.requireId(), userId));
+    public ResponseEntity<AdminUserDto> block(@PathVariable UUID userId, @RequestBody(required = false) BlockRequest request) {
+        return ResponseEntity.ok(service.block(currentUser.requireId(), userId, request == null ? null : request.reason()));
+    }
+
+    /** Body of POST /{userId}/block: why (emailed to the user). */
+    public record BlockRequest(String reason) {
     }
 
     /** Lets a blocked user sign in again. */

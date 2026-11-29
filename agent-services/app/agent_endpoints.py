@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+import contextvars
+import logging
+import os
+import time
+import uuid
+
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
@@ -18,6 +24,23 @@ from routers.rules_routes import router as rules_router
 from routers.import_job_routes import router as import_job_router
 
 load_dotenv()
+
+# Logs go to stdout (docker logs). Every line written while a request runs carries its id ([req=...]), which is
+# also sent back in the X-Request-Id header, so a failed import can be found in the log. LOG_LEVEL=DEBUG for more.
+_request_id = contextvars.ContextVar("request_id", default="-")
+
+
+class _RequestIdFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.request_id = _request_id.get()
+        return True
+
+
+_handler = logging.StreamHandler()
+_handler.addFilter(_RequestIdFilter())
+_handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)5s [req=%(request_id)s] %(name)s: %(message)s"))
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper(), handlers=[_handler], force=True)
+log = logging.getLogger("journey.agents")
 
 app = FastAPI(
     title="Journey Agent Import API",
@@ -37,6 +60,28 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    incoming = request.headers.get("x-request-id", "")
+    request_id = incoming if 8 <= len(incoming) <= 64 and incoming.replace("-", "").isalnum() else uuid.uuid4().hex[:13]
+    token = _request_id.set(request_id)
+    start = time.perf_counter()
+    try:
+        response = await call_next(request)
+        ms = int((time.perf_counter() - start) * 1000)
+        # Query strings are not logged (options and ids; never needed to find a failure).
+        level = (logging.DEBUG if request.url.path == "/health"
+                 else logging.ERROR if response.status_code >= 500 else logging.INFO)
+        log.log(level, "%s %s -> %s in %sms", request.method, request.url.path, response.status_code, ms)
+        response.headers["X-Request-Id"] = request_id
+        return response
+    except Exception:
+        log.exception("%s %s failed", request.method, request.url.path)
+        raise
+    finally:
+        _request_id.reset(token)
+
 
 @app.get("/")
 def root():

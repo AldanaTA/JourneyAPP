@@ -36,7 +36,7 @@ export function AbilityRow({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <li className={cn("rounded-2xl border bg-white shadow-sm transition", open ? "border-violet-200" : "border-slate-200")}>
+    <li className={cn("rounded-2xl border bg-surface shadow-sm transition", open ? "border-violet-200" : "border-slate-200")}>
       <div className="flex items-center">
       <button
         type="button"
@@ -92,7 +92,7 @@ function RowButton({
       disabled={Boolean(disabledReason)}
       title={disabledReason ?? label}
       className={cn(
-        "flex flex-col items-center gap-0.5 rounded-xl border py-1.5 text-[11px] font-semibold transition disabled:opacity-40",
+        "flex flex-col items-center gap-0.5 rounded-xl border py-1.5 text-[0.6875rem] font-semibold transition disabled:opacity-40",
         danger ? "border-red-200 text-red-700 hover:bg-red-50" : "border-slate-200 text-slate-700 hover:bg-slate-50",
       )}
     >
@@ -108,7 +108,7 @@ export function DetailText({ label, text }: { label: string; text: string | null
   if (!value || value.toLowerCase() === "none") return null;
   return (
     <div>
-      <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</div>
+      <div className="text-[0.6875rem] font-semibold uppercase tracking-wide text-slate-500">{label}</div>
       <p className="whitespace-pre-line">{value}</p>
     </div>
   );
@@ -160,7 +160,7 @@ export function LevelModal({
       <div className="space-y-3">
         {short && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">Not enough EXP left.</p>}
         <div className="rounded-xl bg-violet-50 px-3 py-2">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-violet-700">Level-up effect</div>
+          <div className="text-[0.6875rem] font-semibold uppercase tracking-wide text-violet-700">Level-up effect</div>
           <p className="whitespace-pre-line text-sm text-slate-800">{lvlUpEffect?.trim() || "This has no level-up effect listed."}</p>
         </div>
         <div className="space-y-1">
@@ -284,7 +284,7 @@ export function EditAbilityModal<F extends object>({
           >
             <span>
               Customize for this character
-              {edited.size > 0 && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] text-amber-800">{edited.size} changed</span>}
+              {edited.size > 0 && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[0.6875rem] text-amber-800">{edited.size} changed</span>}
             </span>
             <ChevronDown size={16} className={cn("text-slate-400 transition", customizing && "rotate-180")} />
           </button>

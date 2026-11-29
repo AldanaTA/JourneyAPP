@@ -76,7 +76,7 @@ export default function RulesTab({
   return (
     <div className="space-y-3">
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-600">{eyebrow}</p>
+        <p className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-violet-600">{eyebrow}</p>
         <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Rules</h2>
         <p className="text-sm text-slate-600">{intro}</p>
       </div>
@@ -88,7 +88,7 @@ export default function RulesTab({
             <button
               type="button"
               onClick={() => setBookId(b.id)}
-              className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left shadow-sm hover:border-violet-300"
+              className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-surface px-3 py-2.5 text-left shadow-sm hover:border-violet-300"
             >
               <BookOpen size={18} className="shrink-0 text-violet-600" />
               <span className="min-w-0 flex-1">
@@ -378,13 +378,13 @@ function ChapterEditor({ scope, bookId, chapterId, onBack }: {
       ) : (
         <ul className="space-y-2">
           {sections.map((s, i) => (
-            <li key={s.key} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm" style={{ marginLeft: `${(s.level - 1) * 12}px` }}>
+            <li key={s.key} className="rounded-xl border border-slate-200 bg-surface p-3 shadow-sm" style={{ marginLeft: `${(s.level - 1) * 12}px` }}>
               <div className="flex items-center gap-2">
                 <select
                   value={s.level}
                   aria-label="Heading level"
                   onChange={(e) => edit(i, { level: Number(e.target.value) })}
-                  className="rounded-lg border border-slate-200 bg-white px-1.5 py-1.5 text-xs font-semibold"
+                  className="rounded-lg border border-slate-200 bg-surface px-1.5 py-1.5 text-xs font-semibold"
                 >
                   {[1, 2, 3, 4, 5, 6].map((l) => <option key={l} value={l}>H{l}</option>)}
                 </select>

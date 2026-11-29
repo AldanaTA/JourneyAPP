@@ -14,6 +14,8 @@ public record AdminUserDto(
     boolean headAdmin,
     /** When the account was blocked, or null when it is not. */
     OffsetDateTime blockedAt,
+    /** Why the account was blocked (emailed to the user), or null. */
+    String blockedReason,
     OffsetDateTime lastLoginAt,
     OffsetDateTime createdAt,
     /** Whether a reset email can be sent (the account has a password and an email address). */

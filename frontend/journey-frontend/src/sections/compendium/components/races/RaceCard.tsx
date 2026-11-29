@@ -22,7 +22,7 @@ export const RaceCard = memo(function RaceCard({ race, onViewDetails }: RaceCard
       type="button"
       onClick={() => onViewDetails(race)}
       aria-label={`View details for ${race.raceName}`}
-      className="block w-full rounded-xl border border-slate-700 bg-slate-900/80 p-4 text-left text-slate-100 shadow-sm transition-colors hover:border-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 active:bg-slate-900"
+      className="themed-panel block w-full rounded-xl border border-slate-700 bg-slate-900/80 p-4 text-left text-slate-100 shadow-sm transition-colors hover:border-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 active:bg-slate-900"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">

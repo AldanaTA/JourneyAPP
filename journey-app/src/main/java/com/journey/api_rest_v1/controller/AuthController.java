@@ -1,6 +1,7 @@
 package com.journey.api_rest_v1.controller;
 
 import java.time.Duration;
+import java.util.Map;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -15,7 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.journey.api_rest_v1.config.AuthProperties;
 import com.journey.api_rest_v1.dto.auth.AuthResponseDto;
+import com.journey.api_rest_v1.dto.auth.ChangeEmailRequest;
 import com.journey.api_rest_v1.dto.auth.ChangePasswordRequest;
+import com.journey.api_rest_v1.dto.auth.ConfirmEmailRequest;
 import com.journey.api_rest_v1.dto.auth.ForgotPasswordRequest;
 import com.journey.api_rest_v1.dto.auth.LoginRequest;
 import com.journey.api_rest_v1.dto.auth.RegisterRequest;
@@ -25,6 +28,7 @@ import com.journey.api_rest_v1.service.AuthService;
 import com.journey.api_rest_v1.service.AuthService.ClientInfo;
 import com.journey.api_rest_v1.service.AuthService.Session;
 import com.journey.api_rest_v1.service.CurrentUser;
+import com.journey.api_rest_v1.service.impl.EmailChangeService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -43,12 +47,15 @@ public class AuthController {
     private static final String COOKIE_PATH = "/api/v1/auth";
 
     private final AuthService authService;
+    private final EmailChangeService emailChanges;
     private final CurrentUser currentUser;
     private final AuthProperties properties;
 
     /** Wires the auth service. */
-    public AuthController(AuthService authService, CurrentUser currentUser, AuthProperties properties) {
+    public AuthController(AuthService authService, CurrentUser currentUser, AuthProperties properties,
+            EmailChangeService emailChanges) {
         this.authService = authService;
+        this.emailChanges = emailChanges;
         this.currentUser = currentUser;
         this.properties = properties;
     }
@@ -113,6 +120,22 @@ public class AuthController {
     public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         authService.resetPassword(request);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Starts changing the signed-in user's email: checks the password and emails a confirmation link to the new
+     * address (202). The email changes only when the link is opened (see confirm-email).
+     */
+    @PostMapping("/email")
+    public ResponseEntity<Void> changeEmail(@Valid @RequestBody ChangeEmailRequest request, HttpServletRequest http) {
+        emailChanges.requestChange(currentUser.requireId(), request, client(http));
+        return ResponseEntity.accepted().build();
+    }
+
+    /** Confirms a new email with the token from the confirmation link; works signed in or not. */
+    @PostMapping("/email/confirm")
+    public ResponseEntity<Map<String, String>> confirmEmail(@Valid @RequestBody ConfirmEmailRequest request) {
+        return ResponseEntity.ok(Map.of("email", emailChanges.confirm(request.token())));
     }
 
     private ResponseEntity<AuthResponseDto> withSession(HttpStatus status, Session session) {

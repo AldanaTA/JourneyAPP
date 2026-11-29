@@ -72,7 +72,7 @@ export default function InventoryTab() {
         <div className="grid grid-cols-4 gap-2">
           {COINS.map((coin) => (
             <label key={coin.key} className="flex flex-col items-center gap-1.5">
-              <span className={cn("flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br text-[11px] font-black uppercase shadow-inner", coin.color)}>
+              <span className={cn("flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br text-[0.6875rem] font-black uppercase shadow-inner", coin.color)}>
                 {coin.short}
               </span>
               <NumberInput
@@ -81,7 +81,7 @@ export default function InventoryTab() {
                 aria-label={coin.label}
                 value={inv[coin.key]}
                 onChange={(n) => changeInv((i) => void (i[coin.key] = n ?? 0))}
-                className="w-full rounded-lg border border-slate-200 bg-white px-1 py-1.5 text-center text-base font-semibold tabular-nums outline-none focus:border-violet-400 disabled:bg-slate-50 sm:text-sm"
+                className="w-full rounded-lg border border-slate-200 bg-surface px-1 py-1.5 text-center text-base font-semibold tabular-nums outline-none focus:border-violet-400 disabled:bg-slate-50 sm:text-sm"
               />
             </label>
           ))}
@@ -403,11 +403,11 @@ function Place({
       onClick={() => (item ? onOpen(item.key) : onEmpty())}
       className={cn(
         "flex min-h-[78px] flex-col items-start gap-1 rounded-xl border p-3 text-left transition",
-        item ? "border-slate-200 bg-gradient-to-br from-white to-violet-50/60 hover:border-violet-300" : "border-dashed border-slate-300 bg-slate-50/50 hover:border-violet-300",
+        item ? "border-slate-200 bg-gradient-to-br from-surface to-violet-50/60 hover:border-violet-300" : "border-dashed border-slate-300 bg-slate-50/50 hover:border-violet-300",
         className,
       )}
     >
-      <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+      <span className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-wide text-slate-500">
         {icon} {label}
       </span>
       {item ? (
@@ -437,7 +437,7 @@ function GroupActions({
   onRemove: () => void;
   removeBlocked: string | null;
 }) {
-  const base = "flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-white hover:text-slate-900 disabled:opacity-30";
+  const base = "flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-surface hover:text-slate-900 disabled:opacity-30";
   return (
     <span className="flex shrink-0 items-center">
       {onAddMore && (

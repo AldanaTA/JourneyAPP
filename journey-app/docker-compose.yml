@@ -5,6 +5,12 @@ services:
       dockerfile: Dockerfile
     container_name: journey-api
     restart: unless-stopped
+    # Keep at most 5 x 10 MB of logs (docker logs <name>).
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     # This folder's .env when run on its own; optional, since the root compose passes everything below.
     env_file:
       - path: .env
@@ -26,6 +32,8 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-Journey <no-reply@localhost>}
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:5173}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+      LOG_LEVEL_JOURNEY: ${LOG_LEVEL_JOURNEY:-INFO}
       JWT_SECRET: ${JWT_SECRET:-}
       AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
@@ -51,6 +59,12 @@ services:
     image: redis:7-alpine
     container_name: journey-redis
     restart: unless-stopped
+    # Keep at most 5 x 10 MB of logs (docker logs <name>).
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     ports:
       - "${REDIS_PORT:-6379}:6379"
     volumes:

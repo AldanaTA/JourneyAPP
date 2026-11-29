@@ -33,7 +33,7 @@ function ForgotPasswordPage() {
     <div className="mx-auto max-w-md space-y-5">
       <AuthPageHeader title="Forgot password" />
 
-      <form onSubmit={submit} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <form onSubmit={submit} className="space-y-4 rounded-2xl border border-slate-200 bg-surface p-5 shadow-sm">
         {sentTo ? (
           <NoticeBox
             message={`If an account uses ${sentTo}, we have emailed it a link to choose a new password. The link expires in 30 minutes. Check your spam folder if it does not arrive.`}

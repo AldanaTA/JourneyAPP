@@ -50,7 +50,7 @@ export function AddGroupModal({
                 key={g}
                 type="button"
                 onClick={() => setGroup(g)}
-                className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-violet-300"
+                className="rounded-full border border-slate-200 bg-surface px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-violet-300"
               >
                 {g}
               </button>

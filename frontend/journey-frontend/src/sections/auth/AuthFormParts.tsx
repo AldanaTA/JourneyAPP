@@ -6,7 +6,7 @@ import { inputClass } from "./formStyles";
 export function AuthPageHeader({ title, eyebrow = "Account" }: { title: string; eyebrow?: string }) {
   return (
     <header className="space-y-1 border-b border-slate-200 pb-3">
-      <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-600">{eyebrow}</p>
+      <p className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-violet-600">{eyebrow}</p>
       <h2 className="text-2xl font-semibold tracking-tight text-slate-900 md:text-3xl">{title}</h2>
     </header>
   );
@@ -68,7 +68,7 @@ export function SubmitButton({ busy, icon, children }: { busy: boolean; icon?: R
     <button
       type="submit"
       disabled={busy}
-      className="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-60"
+      className="keep-dark flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-60"
     >
       {busy ? <Spinner className="h-4 w-4" /> : icon}
       {children}

@@ -89,3 +89,33 @@ export async function resetPassword(token: string, newPassword: string): Promise
   }
   useAuthStore.getState().clearSession();
 }
+
+/**
+ * Starts changing the signed-in user's email: the password is checked and a confirmation link is emailed to the new
+ * address. The email only changes once that link is opened.
+ */
+export async function changeEmail(password: string, newEmail: string): Promise<void> {
+  const response = await authorizedFetch("/auth/email", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password, new_email: newEmail }),
+  });
+  if (!response.ok) {
+    throw new Error(await errorMessage(response));
+  }
+}
+
+/** Confirms a new email with the token from the confirmation link (signed in or not); returns the new address. */
+export async function confirmEmail(token: string): Promise<string> {
+  const response = await fetch(`${API_BASE_URL}/auth/email/confirm`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+  });
+  if (!response.ok) {
+    throw new Error(await errorMessage(response));
+  }
+  const { email } = (await response.json()) as { email: string };
+  useAuthStore.setState((state) => (state.user ? { user: { ...state.user, email } } : {}));
+  return email;
+}

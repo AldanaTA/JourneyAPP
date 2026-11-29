@@ -51,8 +51,8 @@ export default function CampaignPage() {
   const ready = campaign?.id === campaignId;
 
   return createPortal(
-    <div className="fixed inset-0 z-40 flex flex-col bg-[#f5efe7] text-slate-900">
-      <header className="z-20 flex items-center gap-2 bg-[#201a12] px-3 py-2.5 text-white">
+    <div className="fixed inset-0 z-40 flex flex-col bg-page text-slate-900">
+      <header className="z-20 flex items-center gap-2 bg-header px-3 py-2.5 text-white">
         <button
           type="button"
           onClick={() => navigate("/campaigns")}
@@ -63,7 +63,7 @@ export default function CampaignPage() {
         </button>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold">{ready ? campaign?.name : "Campaign"}</div>
-          {ready && <div className="truncate text-[11px] text-white/60">{storyteller ? (mode === "play" ? "Play mode" : "Prep mode") : "Player"}</div>}
+          {ready && <div className="truncate text-[0.6875rem] text-white/60">{storyteller ? (mode === "play" ? "Play mode" : "Prep mode") : "Player"}</div>}
         </div>
         {ready && storyteller && (
           <div className="flex rounded-xl bg-white/10 p-1" role="tablist" aria-label="Mode">
@@ -81,7 +81,7 @@ export default function CampaignPage() {
                 onClick={() => setParams(value === "play" ? { mode: "play" } : {}, { replace: true })}
                 className={cn(
                   "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition",
-                  mode === value ? "bg-white text-[#201a12]" : "text-white/75 hover:text-white",
+                  mode === value ? "bg-surface text-[#201a12]" : "text-white/75 hover:text-white",
                 )}
               >
                 <Icon size={14} /> {label}

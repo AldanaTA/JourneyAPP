@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ReadAloudButton } from "@/accessibility/ReadAloudButton";
 import { createPortal } from "react-dom";
 import { BookOpen } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -86,14 +87,14 @@ export function RuleSectionDetailsModal({ result, isOpen, onClose }: RuleSection
     <>
       {createPortal(
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/80 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="rule-section-title"
-        className="flex h-[85dvh] w-full max-w-2xl flex-col rounded-t-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl sm:h-auto sm:max-h-[90dvh] sm:rounded-2xl"
+        className="flex h-[85dvh] w-full max-w-2xl flex-col rounded-t-2xl border border-slate-200 bg-surface text-slate-900 shadow-2xl sm:h-auto sm:max-h-[90dvh] sm:rounded-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="shrink-0 border-b border-slate-100 p-5 pb-4">
@@ -103,17 +104,20 @@ export function RuleSectionDetailsModal({ result, isOpen, onClose }: RuleSection
               <p className="text-xs uppercase tracking-[0.2em] text-violet-600">{result.chapterTitle}</p>
               <h2 id="rule-section-title" className="mt-1 text-2xl font-bold text-slate-900">{result.sectionTitle}</h2>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close rule section"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
-              title="Close"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
+            <div className="flex shrink-0 items-start gap-2">
+              <ReadAloudButton title={result.sectionTitle} tone="light" />
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close rule section"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-surface text-slate-600 hover:bg-slate-100"
+                title="Close"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -152,7 +156,7 @@ export function RuleSectionDetailsModal({ result, isOpen, onClose }: RuleSection
           <div className="flex shrink-0 justify-end border-t border-slate-100 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <Link
               to={readerLink}
-              className="flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-700"
+              className="keep-dark flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-700"
             >
               <BookOpen size={16} /> Open in book
             </Link>

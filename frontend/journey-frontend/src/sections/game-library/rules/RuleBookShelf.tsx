@@ -34,7 +34,7 @@ export function RuleBookShelf() {
 
   return (
     <section className="space-y-3" aria-labelledby="rulebooks-heading">
-      <h3 id="rulebooks-heading" className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">
+      <h3 id="rulebooks-heading" className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-slate-500">
         Rulebooks
       </h3>
 
@@ -44,7 +44,7 @@ export function RuleBookShelf() {
           <button
             type="button"
             onClick={retry}
-            className="mt-3 rounded-lg border border-red-300 bg-white px-3 py-1.5 font-medium hover:bg-red-100"
+            className="mt-3 rounded-lg border border-red-300 bg-surface px-3 py-1.5 font-medium hover:bg-red-100"
           >
             Try again
           </button>
@@ -61,7 +61,7 @@ export function RuleBookShelf() {
             <Link
               key={book.id}
               to={`/library/books/${book.id}`}
-              className="group flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-violet-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500"
+              className="group flex items-start gap-3 rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm transition-colors hover:border-violet-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500"
             >
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
                 <BookOpen size={20} />

@@ -31,15 +31,15 @@ export default function JoinPage() {
   return (
     <div className="mx-auto max-w-md space-y-4 pt-6">
       {error ? (
-        <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-5 text-center">
+        <div className="space-y-2 rounded-2xl border border-slate-200 bg-surface p-5 text-center">
           <p className="text-sm text-red-700">{error}</p>
           <Link to="/campaigns" className="text-sm font-medium text-violet-700">Your campaigns</Link>
         </div>
       ) : !preview ? (
         <div className="flex justify-center gap-2 py-10 text-slate-500"><Spinner className="h-5 w-5" /> Loading…</div>
       ) : (
-        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-600">You are invited</p>
+        <div className="space-y-3 rounded-2xl border border-slate-200 bg-surface p-5 shadow-sm">
+          <p className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-violet-600">You are invited</p>
           <h2 className="text-2xl font-semibold text-slate-900">{preview.name}</h2>
           <p className="text-sm text-slate-600">Run by {preview.ownerName} · {preview.playerCount} player{preview.playerCount === 1 ? "" : "s"}</p>
           {preview.description && <p className="text-sm text-slate-700">{preview.description}</p>}

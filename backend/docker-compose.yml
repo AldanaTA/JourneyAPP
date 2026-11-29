@@ -3,6 +3,12 @@ services:
     image: postgres:16-alpine
     container_name: postgres
     restart: unless-stopped
+    # Keep at most 5 x 10 MB of logs (docker logs <name>).
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}

@@ -37,14 +37,14 @@ export default function PlayerHome() {
       <div className="mx-auto max-w-2xl space-y-4">
         {campaign.description && <p className="text-sm text-slate-600">{campaign.description}</p>}
         <div className="grid gap-3 sm:grid-cols-2">
-          <button type="button" onClick={() => setPicking(true)} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-violet-300">
+          <button type="button" onClick={() => setPicking(true)} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-surface p-4 text-left shadow-sm hover:border-violet-300">
             <Download className="text-violet-600" />
             <span>
               <span className="block font-semibold text-slate-900">Import character</span>
               <span className="block text-sm text-slate-500">Bring one of your characters in as a campaign version.</span>
             </span>
           </button>
-          <button type="button" onClick={() => navigate(`/characters/new/edit?campaign=${campaign.id}&return=${encodeURIComponent(`/campaigns/${campaign.id}`)}`)} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-violet-300">
+          <button type="button" onClick={() => navigate(`/characters/new/edit?campaign=${campaign.id}&return=${encodeURIComponent(`/campaigns/${campaign.id}`)}`)} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-surface p-4 text-left shadow-sm hover:border-violet-300">
             <UserPlus className="text-violet-600" />
             <span>
               <span className="block font-semibold text-slate-900">Create character</span>
@@ -150,7 +150,7 @@ function ImportModal({ onClose, onImported }: { onClose: () => void; onImported:
           <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
             {check.removals.map((r) => (
               <li key={`${r.kind}:${r.id}`} className="flex items-center gap-2 px-3 py-2 text-sm">
-                <span className="w-14 shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-center text-[10px] font-semibold uppercase text-slate-600">{KIND_LABELS[r.kind]}</span>
+                <span className="w-14 shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-center text-[0.625rem] font-semibold uppercase text-slate-600">{KIND_LABELS[r.kind]}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium text-slate-900">{r.name}{r.quantity > 1 ? ` ×${r.quantity}` : ""}</span>
                   <span className="block text-xs text-slate-500">

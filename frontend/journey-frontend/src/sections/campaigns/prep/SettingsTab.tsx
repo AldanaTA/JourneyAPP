@@ -120,7 +120,7 @@ function CodeRow({ label, hint, code, onReset, busy }: { label: string; hint: st
             autoFocus
             onFocus={(event) => event.currentTarget.select()}
             aria-label="Text to copy"
-            className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-sm"
+            className="w-full rounded-lg border border-slate-200 bg-surface px-2.5 py-1.5 font-mono text-sm"
           />
         </div>
       )}
@@ -209,7 +209,7 @@ function SourcesPanel() {
                   onClick={() => setChosen(on ? chosen.filter((id) => id !== source.id) : [...chosen, source.id])}
                   className={cn(
                     "flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left",
-                    on ? "border-violet-300 bg-violet-50" : "border-slate-200 bg-white",
+                    on ? "border-violet-300 bg-violet-50" : "border-slate-200 bg-surface",
                   )}
                 >
                   <span
@@ -357,7 +357,7 @@ function DangerPanel() {
         <button
           type="button"
           onClick={() => setConfirming(true)}
-          className="flex items-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-red-700"
+          className="flex items-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-2 text-sm font-semibold text-white hover:brightness-90"
         >
           <Trash2 size={15} /> Delete campaign
         </button>

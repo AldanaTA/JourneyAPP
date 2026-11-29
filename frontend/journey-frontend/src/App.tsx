@@ -1,8 +1,10 @@
 import { lazy, Suspense, useState } from "react"
+import type { ReactNode } from "react"
 import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/use-media-query"
 import type { LucideIcon } from "lucide-react"
 import {
   BookOpenText,
+  Bug,
   Library,
   LogOut,
   Map,
@@ -17,6 +19,10 @@ import { signOut } from "@/auth/authApi"
 import { useAuthStore } from "@/auth/authStore"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
+import { SelectionReader } from "@/accessibility/SelectionReader"
+import { SpeechBar } from "@/accessibility/SpeechBar"
+// Applies the saved theme, text size, and motion preference (side effect on import).
+import "@/settings/preferences"
 import {
   Sheet,
   SheetContent,
@@ -40,6 +46,10 @@ const ForgotPasswordPage = lazy(() => import("./sections/auth/ForgotPasswordPage
 const ResetPasswordPage = lazy(() => import("./sections/auth/ResetPasswordPage"))
 const AccountPage = lazy(() => import("./sections/auth/AccountPage"))
 const AdminSection = lazy(() => import("./sections/admin/AdminSection"))
+const SettingsPage = lazy(() => import("./sections/settings/SettingsPage"))
+const ConfirmEmailPage = lazy(() => import("./sections/auth/ConfirmEmailPage"))
+const LandingPage = lazy(() => import("./sections/landing/LandingPage"))
+const FeedbackDialog = lazy(() => import("./sections/feedback/FeedbackDialog"))
 
 /** Shown while a lazily loaded page is downloading. */
 function PageLoading() {
@@ -80,6 +90,9 @@ const appRoutes = (
     {/* A reset link may be opened while signed in; resetting signs this browser out too. */}
     <Route path="/reset-password" element={<ResetPasswordPage />} />
     <Route path="/account" element={<AccountPage />} />
+    <Route path="/settings" element={<SettingsPage />} />
+    {/* A "confirm your new email" link may be opened while signed in. */}
+    <Route path="/confirm-email" element={<ConfirmEmailPage />} />
     {/* Admins only; the page sends anyone else back to the library. */}
     <Route path="/admin" element={<AdminSection />} />
     <Route path="/library" element={<GameLibrarySection />} />
@@ -109,6 +122,7 @@ function RedirectToSignIn() {
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
   const isDesktop = useMediaQuery(DESKTOP_QUERY)
   const status = useAuthStore((state) => state.status)
   const user = useAuthStore((state) => state.user)
@@ -122,25 +136,33 @@ function App() {
   // Until the session is known, show nothing of the app; signed-out visitors only get the sign-in page.
   if (status === "loading") {
     return (
-      <div className="flex min-h-screen items-center justify-center gap-2 bg-[#f5efe7] text-slate-600">
+      <div className="flex min-h-dvh items-center justify-center gap-2 bg-page text-slate-600" role="status">
         <Spinner className="h-5 w-5" /> <span>Checking your session…</span>
       </div>
     )
   }
   if (!user) {
-    return (
-      <main className="flex min-h-screen items-start justify-center bg-[#f5efe7] px-4 py-10 text-slate-900 sm:items-center">
-        <div className="w-full">
-          <Suspense fallback={<PageLoading />}>
-            <Routes>
-              <Route path="/login" element={<SignInPage />} />
-              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-              <Route path="/reset-password" element={<ResetPasswordPage />} />
-              <Route path="*" element={<RedirectToSignIn />} />
-            </Routes>
-          </Suspense>
-        </div>
+    const signedOutPage = (page: ReactNode) => (
+      <main id="main-content" className="flex min-h-dvh items-start justify-center bg-page px-4 py-10 text-slate-900 sm:items-center">
+        <div className="w-full">{page}</div>
       </main>
+    )
+    return (
+      <>
+        <Suspense fallback={<PageLoading />}>
+          <Routes>
+            {/* What Journey is, for visitors; signed-in users go straight to the Library. */}
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/login" element={signedOutPage(<SignInPage />)} />
+            <Route path="/forgot-password" element={signedOutPage(<ForgotPasswordPage />)} />
+            <Route path="/reset-password" element={signedOutPage(<ResetPasswordPage />)} />
+            <Route path="/confirm-email" element={signedOutPage(<ConfirmEmailPage />)} />
+            <Route path="*" element={<RedirectToSignIn />} />
+          </Routes>
+        </Suspense>
+        <SpeechBar />
+        <SelectionReader />
+      </>
     )
   }
 
@@ -161,7 +183,18 @@ function App() {
           },
         ]
       : []),
-    { label: "UI Settings", icon: SlidersHorizontal, description: "Theme & preferences" },
+    {
+      label: "Display & accessibility",
+      icon: SlidersHorizontal,
+      description: "Theme, text size & read aloud",
+      onSelect: closeMenuAnd(() => navigate("/settings")),
+    },
+    {
+      label: "Report a bug",
+      icon: Bug,
+      description: "Or send feedback and ideas",
+      onSelect: closeMenuAnd(() => setFeedbackOpen(true)),
+    },
     {
       label: "Sign out",
       icon: LogOut,
@@ -174,14 +207,20 @@ function App() {
   const userRole = user.admin ? "Admin" : user.username ?? "Player"
 
   return (
-    <div className="min-h-screen bg-[#f5efe7] text-slate-900">
+    <div className="min-h-dvh bg-page text-slate-900">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:font-semibold focus:text-slate-900 focus:shadow-lg"
+      >
+        Skip to content
+      </a>
 
       {/* One menu sheet, opened from either layout. */}
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent
           side="left"
           showCloseButton
-          className="w-[86%] max-w-[320px] border-r border-slate-200 bg-[#fffdfb] p-5"
+          className="w-[86%] max-w-[320px] border-r border-slate-200 bg-raised p-5"
         >
           <SheetHeader className="mb-6 items-start gap-3 border-b border-slate-200 pb-4">
             <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-3">
@@ -223,9 +262,9 @@ function App() {
 
       {/* Only the layout for the current screen size is mounted, so pages render and fetch once. */}
       {isDesktop ? (
-        <div className="flex min-h-screen items-stretch justify-center bg-[#f5efe7] p-8">
-          <div className="relative mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-[1400px] flex-col overflow-clip rounded-[32px] border border-slate-200 bg-white/90 shadow-[0_30px_80px_rgba(15,23,42,0.12)]">
-            <header className="flex items-center gap-3 border-b border-white/10 bg-[#201a12]/95 px-3 py-3 backdrop-blur-md">
+        <div className="flex min-h-dvh items-stretch justify-center bg-page p-8">
+          <div className="relative mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-[1400px] flex-col overflow-clip rounded-[32px] border border-slate-200 bg-surface/90 shadow-[0_30px_80px_rgba(15,23,42,0.12)]">
+            <header className="flex items-center gap-3 border-b border-white/10 bg-header/95 px-3 py-3 backdrop-blur-md">
               <Button
                 type="button"
                 variant="outline"
@@ -246,9 +285,9 @@ function App() {
                     key={id}
                     to={path}
                     className={({ isActive }) =>
-                      `flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-semibold tracking-wide transition-colors ${
+                      `flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[0.6875rem] font-semibold tracking-wide transition-colors ${
                         isActive
-                          ? "bg-gradient-to-r from-violet-500 to-violet-400 text-white shadow-lg shadow-violet-500/30"
+                          ? "bg-nav-active text-nav-active-text shadow-lg shadow-black/20"
                           : "text-white/80 hover:bg-white/10 hover:text-white"
                       }`
                     }
@@ -262,7 +301,7 @@ function App() {
               </nav>
             </header>
 
-            <main className="flex-1 bg-[#f5efe7] px-6 py-6">
+            <main id="main-content" tabIndex={-1} className="flex-1 bg-page px-6 py-6 focus:outline-none">
               <div className="mx-auto max-w-[1200px]">
                 <Suspense fallback={<PageLoading />}>
                   {appRoutes}
@@ -272,8 +311,8 @@ function App() {
           </div>
         </div>
       ) : (
-        <div className="relative mx-auto flex min-h-screen max-w-[480px] flex-col bg-white/40 shadow-[0_20px_50px_rgba(25,30,36,0.12)] backdrop-blur-xl">
-          <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/10 bg-[#201a12]/95 px-3 py-3 backdrop-blur-md">
+        <div className="relative mx-auto flex min-h-dvh w-full flex-col bg-surface/40 backdrop-blur-xl">
+          <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/10 bg-header/95 px-3 py-3 backdrop-blur-md">
             <Button
               type="button"
               variant="outline"
@@ -294,9 +333,9 @@ function App() {
                   key={id}
                   to={path}
                   className={({ isActive }) =>
-                    `flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[10px] font-semibold tracking-wide transition-colors ${
+                    `flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[0.625rem] font-semibold tracking-wide transition-colors ${
                       isActive
-                        ? "bg-gradient-to-r from-violet-500 to-violet-400 text-white shadow-lg shadow-violet-500/30"
+                        ? "bg-nav-active text-nav-active-text shadow-lg shadow-black/20"
                         : "text-white/80 hover:bg-white/10 hover:text-white"
                     }`
                   }
@@ -305,19 +344,29 @@ function App() {
                 >
                   <span className="flex items-center justify-center gap-1.5">
                     <Icon size={14} />
-                    <span>{label.substring(0, 4)}</span>
+                    {/* Phones: the short label; tablets have room for the whole word. */}
+                    <span className="sm:hidden" aria-hidden="true">{label.substring(0, 4)}</span>
+                    <span className="hidden sm:inline">{label}</span>
                   </span>
                 </NavLink>
               ))}
             </nav>
           </header>
 
-          <main className="flex-1 px-4 py-5">
+          <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1000px] flex-1 px-4 py-5 focus:outline-none sm:px-6 sm:py-6">
             <Suspense fallback={<PageLoading />}>
               {appRoutes}
             </Suspense>
           </main>
         </div>
+      )}
+
+      <SpeechBar />
+      <SelectionReader />
+      {feedbackOpen && (
+        <Suspense fallback={null}>
+          <FeedbackDialog onClose={() => setFeedbackOpen(false)} />
+        </Suspense>
       )}
     </div>
   )

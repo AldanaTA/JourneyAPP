@@ -92,7 +92,7 @@ export default function ContentTab({
     <div className="space-y-3">
       <div className="flex items-end justify-between">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-600">{eyebrow}</p>
+          <p className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-violet-600">{eyebrow}</p>
           <h2 className="text-2xl font-semibold tracking-tight text-slate-900">{config.label}</h2>
         </div>
       </div>
@@ -124,7 +124,7 @@ export default function ContentTab({
             <button
               type="button"
               onClick={() => setEditing(item)}
-              className="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left shadow-sm hover:border-violet-300"
+              className="block w-full rounded-xl border border-slate-200 bg-surface px-3 py-2.5 text-left shadow-sm hover:border-violet-300"
             >
               <span className="block font-semibold text-slate-900">{config.nameOf(item as never)}</span>
               <span className="block text-xs text-slate-500">{config.summary(item as never)}</span>

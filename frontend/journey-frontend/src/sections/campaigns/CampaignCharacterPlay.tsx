@@ -69,7 +69,7 @@ export default function CampaignCharacterPlay() {
       {toast &&
         createPortal(
           <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[65] flex justify-center px-4" role="status" aria-live="polite">
-            <div className={cn("rounded-xl px-4 py-2.5 text-sm font-semibold shadow-lg", toast.tone === "warn" ? "bg-amber-500 text-amber-950" : "bg-slate-900 text-white")}>
+            <div className={cn("rounded-xl px-4 py-2.5 text-sm font-semibold shadow-lg", toast.tone === "warn" ? "bg-amber-500 text-amber-950" : "keep-dark bg-slate-900 text-white")}>
               {toast.text}
             </div>
           </div>,
@@ -90,7 +90,7 @@ function SidePanel({ unread }: { unread: number }) {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open chat and search"
-          className="absolute left-0 top-1/2 z-30 flex -translate-y-1/2 flex-col items-center gap-1 rounded-r-xl bg-[#201a12] px-1.5 py-4 text-white shadow-lg"
+          className="absolute left-0 top-1/2 z-30 flex -translate-y-1/2 flex-col items-center gap-1 rounded-r-xl bg-header px-1.5 py-4 text-white shadow-lg"
         >
           <MessagesSquare size={16} />
           <ChevronRight size={14} />
@@ -99,8 +99,8 @@ function SidePanel({ unread }: { unread: number }) {
       )}
       {open && (
         <>
-          <div className="absolute inset-0 z-30 bg-slate-950/30" onClick={() => setOpen(false)} aria-hidden="true" />
-          <aside className="absolute inset-y-0 left-0 z-30 flex w-[min(92vw,420px)] flex-col bg-[#fffdfb] shadow-2xl">
+          <div className="absolute inset-0 z-30 bg-black/30" onClick={() => setOpen(false)} aria-hidden="true" />
+          <aside className="absolute inset-y-0 left-0 z-30 flex w-[min(92vw,420px)] flex-col bg-raised shadow-2xl">
             <header className="flex items-center gap-1 border-b border-slate-200 px-2 py-1.5">
               {([["chat", "Chat", MessagesSquare], ["search", "Search", Search]] as const).map(([value, label, Icon]) => (
                 <button key={value} type="button" onClick={() => setTool(value)} aria-pressed={tool === value}

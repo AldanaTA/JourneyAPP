@@ -259,7 +259,7 @@ export default function CharacterEditor({
       </main>
       <nav
         aria-label="Character sections"
-        className="absolute inset-x-0 bottom-0 z-20 border-t border-white/10 bg-[#201a12] px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-1"
+        className="absolute inset-x-0 bottom-0 z-20 border-t border-white/10 bg-header px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-1"
       >
         <div className="mx-auto flex max-w-3xl justify-between">
           {TABS.map(({ id, label, icon: Icon }) => (
@@ -269,7 +269,7 @@ export default function CharacterEditor({
               onClick={() => setTab(id)}
               aria-current={tab === id ? "page" : undefined}
               className={cn(
-                "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-0.5 py-1.5 text-[10px] font-semibold tracking-wide transition",
+                "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-0.5 py-1.5 text-[0.625rem] font-semibold tracking-wide transition",
                 tab === id ? "bg-violet-500 text-white shadow shadow-violet-500/30" : "text-white/70 hover:bg-white/10 hover:text-white",
               )}
             >
@@ -297,7 +297,7 @@ function EditorFrame({ children }: { children: React.ReactNode }) {
   }, []);
   // Portaled to <body>: the app layout's backdrop blur would otherwise trap this fixed window inside it.
   return createPortal(
-    <div className="fixed inset-0 z-40 flex flex-col bg-[#f5efe7] text-slate-900">{children}</div>,
+    <div className="fixed inset-0 z-40 flex flex-col bg-page text-slate-900">{children}</div>,
     document.body,
   );
 }
@@ -362,7 +362,7 @@ function EditorHeader({ readOnly, showJobPoints, quickSave }: { readOnly: boolea
   const status = saving ? "Saving…" : saveError ? "Not saved" : dirty ? "Unsaved" : "Saved";
 
   return (
-    <header className="z-20 flex items-center gap-2 bg-[#201a12] px-3 py-2.5 text-white">
+    <header className="z-20 flex items-center gap-2 bg-header px-3 py-2.5 text-white">
       <button
         type="button"
         onClick={() => (dirty && !readOnly ? setConfirmClose(true) : leave())}
@@ -375,11 +375,11 @@ function EditorHeader({ readOnly, showJobPoints, quickSave }: { readOnly: boolea
         <div className="truncate text-sm font-semibold">{name?.trim() || "New character"}</div>
         {!readOnly &&
           (saveError && !saving ? (
-            <button type="button" onClick={() => setSaveErrorSeen(false)} className="block text-[11px] font-semibold text-red-300 underline">
+            <button type="button" onClick={() => setSaveErrorSeen(false)} className="block text-[0.6875rem] font-semibold text-red-300 underline">
               Not saved · see why
             </button>
           ) : (
-            <div className="truncate text-[11px] text-white/60">{status}</div>
+            <div className="truncate text-[0.6875rem] text-white/60">{status}</div>
           ))}
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
@@ -432,7 +432,7 @@ function EditorHeader({ readOnly, showJobPoints, quickSave }: { readOnly: boolea
             type="button"
             onClick={() => void save()}
             disabled={saving || !dirty}
-            className="flex h-9 items-center gap-1.5 rounded-xl bg-white px-3 text-sm font-semibold text-[#201a12] transition hover:bg-violet-50 disabled:opacity-60"
+            className="flex h-9 items-center gap-1.5 rounded-xl bg-surface px-3 text-sm font-semibold text-[#201a12] transition hover:bg-violet-50 disabled:opacity-60"
           >
             {saving ? <Spinner className="h-4 w-4" /> : <Save size={15} />} Save
           </button>

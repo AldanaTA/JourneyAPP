@@ -49,7 +49,7 @@ export default function SheetPicker({
         <>
           <span className="flex items-center gap-2 font-semibold text-slate-900">
             {s.name}
-            {campaignIds.has(s.id) && <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-violet-700">Campaign</span>}
+            {campaignIds.has(s.id) && <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[0.625rem] font-semibold uppercase text-violet-700">Campaign</span>}
           </span>
           <span className="mt-1 flex flex-wrap gap-1.5 text-xs text-slate-600">
             {FOCUS.map((f) => (

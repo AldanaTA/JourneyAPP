@@ -8,6 +8,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
@@ -59,14 +60,17 @@ public class SecurityConfig {
                         "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
                         "/api/v1/auth/refresh", "/api/v1/auth/logout",
-                        "/api/v1/auth/password/forgot", "/api/v1/auth/password/reset").permitAll()
+                        "/api/v1/auth/password/forgot", "/api/v1/auth/password/reset",
+                        "/api/v1/auth/email/confirm").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasAuthority("SCOPE_admin")
                 .requestMatchers(HttpMethod.GET, CONTENT).authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/v1/*/filter-by-category").authenticated()
                 .requestMatchers(CAMPAIGN_CONTENT).authenticated()
                 .requestMatchers(CONTENT).hasAuthority("SCOPE_admin")
                 .anyRequest().authenticated())
-            .oauth2ResourceServer(resource -> resource.jwt(jwt -> jwt.jwtAuthenticationConverter(new JwtAuthenticationConverter())));
+            .oauth2ResourceServer(resource -> resource.jwt(jwt -> jwt.jwtAuthenticationConverter(new JwtAuthenticationConverter())))
+            // Puts the signed-in user's id on the request's log lines (see RequestLoggingFilter).
+            .addFilterAfter(new UserLoggingFilter(), BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 

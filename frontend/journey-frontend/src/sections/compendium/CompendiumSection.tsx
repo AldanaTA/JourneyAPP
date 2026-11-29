@@ -27,7 +27,7 @@ const RuleLoader = lazy(() => import("./components/loaders/RuleLoader"));
 
 /** Placeholder the size of a filter's search row while its code downloads. */
 function FilterLoading() {
-  return <div className="h-10 animate-pulse rounded-lg border border-slate-200 bg-white" aria-hidden="true" />;
+  return <div className="h-10 animate-pulse rounded-lg border border-slate-200 bg-surface" aria-hidden="true" />;
 }
 
 /** Shown in the content panel while a tab's list code downloads. */
@@ -97,7 +97,7 @@ function CompendiumSection() {
   return (
     <div className="space-y-5">
       <header className="flex flex-col gap-2 border-b border-slate-200 pb-3">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-600">
+        <p className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-violet-600">
           Reference
         </p>
         <h2 className="text-2xl font-semibold tracking-tight text-slate-900 md:text-3xl">
@@ -111,10 +111,10 @@ function CompendiumSection() {
         <div className="grid gap-4 md:grid-cols-[280px_minmax(0,1fr)]">
           <aside className="rounded-2xl border border-slate-200 bg-slate-50 p-4 shadow-sm">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">
+              <p className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-slate-500">
                 Filters
               </p>
-              <span className="rounded-full bg-violet-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-violet-700">
+              <span className="rounded-full bg-violet-100 px-2 py-1 text-[0.625rem] font-semibold uppercase tracking-wide text-violet-700">
                 {selectedCategory}
               </span>
             </div>
@@ -122,10 +122,10 @@ function CompendiumSection() {
             <Suspense fallback={<FilterLoading />}>{renderFilter()}</Suspense>
           </aside>
 
-          <main className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <main className="rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">
+                <p className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-slate-500">
                   Content
                 </p>
                 <h3 className="mt-1 text-lg font-semibold text-slate-900">{selectedCategory}</h3>

@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
+@import "./theme.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -125,16 +126,15 @@
 
   html {
     font-family: 'Inter Variable', sans-serif;
-    background: #f5efe7;
+    background: var(--color-page);
     @apply font-sans;
   }
 
   body {
     margin: 0;
-    min-height: 100vh;
-    background: #f5efe7;
-    color: #171717;
-    @apply bg-background text-foreground;
+    min-height: 100dvh;
+    background: var(--color-page);
+    color: var(--color-slate-900);
   }
 
   button {
@@ -143,7 +143,7 @@
   }
 
   #root {
-    min-height: 100vh;
+    min-height: 100dvh;
   }
 }
 /*
@@ -154,6 +154,7 @@
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select,
   textarea {
-    font-size: 16px !important;
+    /* At least 16px, and bigger with a larger text size (Settings). */
+    font-size: max(16px, 1rem) !important;
   }
 }

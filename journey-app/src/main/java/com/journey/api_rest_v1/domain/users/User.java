@@ -49,6 +49,10 @@ public class User {
     @Column(name = "disabled_at")
     private OffsetDateTime disabledAt;
 
+    /** Why an admin blocked the account (15-accounts_feedback.sql); cleared on unblock. */
+    @Column(name = "blocked_reason", columnDefinition = "TEXT")
+    private String blockedReason;
+
     @Column(name = "last_login_at")
     private OffsetDateTime lastLoginAt;
 
@@ -118,6 +122,14 @@ public class User {
 
     public void setDisabledAt(OffsetDateTime disabledAt) {
         this.disabledAt = disabledAt;
+    }
+
+    public String getBlockedReason() {
+        return blockedReason;
+    }
+
+    public void setBlockedReason(String blockedReason) {
+        this.blockedReason = blockedReason;
     }
 
     public OffsetDateTime getLastLoginAt() {

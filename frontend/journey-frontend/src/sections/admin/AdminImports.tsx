@@ -120,7 +120,7 @@ export default function AdminImports() {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <section className="space-y-4 rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm sm:p-5">
         <div>
           <h3 className="text-lg font-semibold text-slate-900">Upload a document</h3>
           <p className="text-sm text-slate-500">
@@ -142,7 +142,7 @@ export default function AdminImports() {
               }}
               className={cn(
                 "rounded-full border px-3 py-1 text-sm font-semibold",
-                kind === k.value ? "border-violet-500 bg-violet-600 text-white" : "border-slate-200 bg-white text-slate-600",
+                kind === k.value ? "border-violet-500 bg-violet-600 text-white" : "border-slate-200 bg-surface text-slate-600",
               )}
             >
               {k.label}
@@ -267,7 +267,7 @@ export default function AdminImports() {
                 <button
                   type="button"
                   onClick={() => setOpenJob(job.id)}
-                  className="flex w-full items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm hover:border-violet-300"
+                  className="flex w-full items-start gap-3 rounded-2xl border border-slate-200 bg-surface p-3 text-left shadow-sm hover:border-violet-300"
                 >
                   <StatusIcon job={job} />
                   <span className="min-w-0 flex-1">

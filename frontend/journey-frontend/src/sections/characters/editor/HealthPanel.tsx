@@ -29,8 +29,8 @@ const ROWS: Row[] = [
  */
 export function HealthPanel() {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700">Capacities</div>
+    <section className="rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm">
+      <div className="mb-1 text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-violet-700">Capacities</div>
       <div className="divide-y divide-slate-100">
         {ROWS.map((row) => <CapacityRow key={row.name} row={row} />)}
       </div>
@@ -88,7 +88,7 @@ function CapacityRow({ row }: { row: Row }) {
           inputMode="numeric"
           placeholder="0"
           aria-label={`${row.name} amount`}
-          className="w-16 shrink-0 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-center text-base font-semibold tabular-nums outline-none focus:border-violet-400"
+          className="w-16 shrink-0 rounded-lg border border-slate-200 bg-surface px-2 py-1.5 text-center text-base font-semibold tabular-nums outline-none focus:border-violet-400"
         />
       </div>
       <div className="flex gap-1.5">

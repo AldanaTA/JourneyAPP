@@ -72,12 +72,12 @@ export default function PlayView() {
     <main className="flex-1 overflow-y-auto overscroll-contain p-3">
       <div className="mb-3 flex items-center justify-between">
         <span className="text-xs font-medium text-slate-500">{windows.length} window{windows.length === 1 ? "" : "s"}</span>
-        <button type="button" onClick={add} className="flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-violet-700">
+        <button type="button" onClick={add} className="flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:brightness-90">
           <Plus size={15} /> Window
         </button>
       </div>
       {windows.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-slate-300 bg-white/60 px-4 py-10 text-center text-sm text-slate-500">
+        <p className="rounded-2xl border border-dashed border-slate-300 bg-surface/60 px-4 py-10 text-center text-sm text-slate-500">
           No windows open. Add one for search, players, chat, or notes.
         </p>
       ) : (
@@ -86,11 +86,11 @@ export default function PlayView() {
             <section
               key={w.id}
               className={cn(
-                "flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#fffdfb] shadow-sm",
+                "flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-raised shadow-sm",
                 w.minimized ? "self-start" : "h-[min(78dvh,720px)]",
               )}
             >
-              <header className="flex items-center gap-1 border-b border-slate-200 bg-white px-2 py-1.5">
+              <header className="flex items-center gap-1 border-b border-slate-200 bg-surface px-2 py-1.5">
                 {TOOLS.map(({ id, label, icon: Icon }) => (
                   <button
                     key={id}

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { ReadAloudButton } from "@/accessibility/ReadAloudButton";
 import { createPortal } from "react-dom";
 import type { Race } from "../../../../models/Race";
 import { TraitAccordionItem } from "../traits/TraitAccordionItem";
@@ -37,14 +38,14 @@ export function RaceDetailsModal({ race, isOpen, onClose }: RaceDetailsModalProp
   // Portaled to <body> so ancestors with backdrop-filter/transform cannot trap the fixed overlay.
   return createPortal(
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/80 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="race-details-title"
-        className="h-[95dvh] w-full sm:h-auto sm:max-h-[90dvh] max-w-2xl overflow-y-auto overscroll-contain rounded-t-2xl border border-slate-700 bg-slate-900 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-slate-100 shadow-2xl sm:rounded-2xl"
+        className="themed-panel h-[95dvh] w-full sm:h-auto sm:max-h-[90dvh] max-w-2xl overflow-y-auto overscroll-contain rounded-t-2xl border border-slate-700 bg-slate-900 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-slate-100 shadow-2xl sm:rounded-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-700 sm:hidden" aria-hidden="true" />
@@ -55,17 +56,20 @@ export function RaceDetailsModal({ race, isOpen, onClose }: RaceDetailsModalProp
             <h2 id="race-details-title" className="mt-1 text-2xl font-bold text-white">{race.raceName}</h2>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close race details"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700"
-            title="Close"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
+          <div className="flex shrink-0 items-start gap-2">
+            <ReadAloudButton title={race.raceName} tone="dark" />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close race details"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700"
+              title="Close"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-slate-300">

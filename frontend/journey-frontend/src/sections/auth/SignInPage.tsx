@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link, Navigate, useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { LogIn, UserPlus } from "lucide-react";
 import { signIn, signUp } from "@/auth/authApi";
 import { useAuthStore } from "@/auth/authStore";
@@ -28,7 +28,9 @@ function SignInPage() {
   const state = (location.state as SignInState | null) ?? {};
   const from = state.from ?? "/library";
 
-  const [mode, setMode] = useState<Mode>("signIn");
+  const [params] = useSearchParams();
+  // /login?mode=signup opens "Create account" (from the landing page).
+  const [mode, setMode] = useState<Mode>(params.get("mode") === "signup" ? "signUp" : "signIn");
   const [login, setLogin] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -84,7 +86,7 @@ function SignInPage() {
             aria-selected={mode === value}
             onClick={() => switchMode(value)}
             className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium transition ${
-              mode === value ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:bg-slate-200/80"
+              mode === value ? "keep-dark bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:bg-slate-200/80"
             }`}
           >
             {value === "signIn" ? "Sign in" : "Create account"}
@@ -94,7 +96,7 @@ function SignInPage() {
 
       {!signingUp && <NoticeBox message={state.notice ?? null} />}
 
-      <form onSubmit={submit} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <form onSubmit={submit} className="space-y-4 rounded-2xl border border-slate-200 bg-surface p-5 shadow-sm">
         <Field
           id="auth-login"
           label={signingUp ? "Username" : "Username or email"}

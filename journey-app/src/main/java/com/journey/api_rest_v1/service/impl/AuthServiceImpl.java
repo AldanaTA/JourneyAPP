@@ -8,6 +8,8 @@ import java.time.ZoneOffset;
 import java.util.Locale;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -55,6 +57,9 @@ import com.journey.api_rest_v1.service.PasswordResetRequestedEvent;
 @Service
 public class AuthServiceImpl implements AuthService {
 
+    /** Security events (sign-ins, refused sessions, password changes). Never passwords, tokens, or emails. */
+    private static final Logger log = LoggerFactory.getLogger(AuthServiceImpl.class);
+
     private static final String INVALID_LOGIN = "Wrong username or password";
     private static final String INVALID_SESSION = "Session expired, please sign in again";
     private static final int MAX_PASSWORD_BYTES = 72;
@@ -83,6 +88,7 @@ public class AuthServiceImpl implements AuthService {
     private final RateLimiter rateLimiter;
     private final JwtEncoder jwtEncoder;
     private final AuthProperties properties;
+    private final MailTemplates mail;
     /** Compared against when the user does not exist, so a missing user takes as long as a wrong password. */
     private final String dummyHash;
 
@@ -96,7 +102,8 @@ public class AuthServiceImpl implements AuthService {
             PasswordEncoder passwordEncoder,
             RateLimiter rateLimiter,
             JwtEncoder jwtEncoder,
-            AuthProperties properties) {
+            AuthProperties properties,
+            MailTemplates mail) {
         this.userRepository = userRepository;
         this.identityRepository = identityRepository;
         this.refreshTokenRepository = refreshTokenRepository;
@@ -107,6 +114,7 @@ public class AuthServiceImpl implements AuthService {
         this.rateLimiter = rateLimiter;
         this.jwtEncoder = jwtEncoder;
         this.properties = properties;
+        this.mail = mail;
         this.dummyHash = passwordEncoder.encode(TokenHashing.newToken());
     }
 
@@ -140,6 +148,9 @@ public class AuthServiceImpl implements AuthService {
         identity.setLastUsedAt(now());
         identity = identityRepository.save(identity);
 
+        log.info("New account {} from {}", user.getId(), client.ipAddress());
+        // Sent once the account is saved (after commit).
+        events.publishEvent(mail.welcome(user.getEmail(), user.getDisplayName(), username));
         return issueSession(user, identity, UUID.randomUUID(), client, null);
     }
 
@@ -150,6 +161,7 @@ public class AuthServiceImpl implements AuthService {
         String accountKey = request.login() == null ? "" : request.login().trim().toLowerCase(Locale.ROOT);
         RateLimiter.Decision allowed = rateLimiter.check(FAILED_LOGINS_PER_ACCOUNT, accountKey);
         if (!allowed.allowed()) {
+            log.warn("Sign-in refused: too many failed attempts for one account (from {})", client.ipAddress());
             throw new TooManyRequestsException("Too many failed sign-in attempts for this account. Try again in "
                     + Math.max(1, (allowed.retryAfterSeconds() + 59) / 60) + " minute(s), or reset your password.",
                     allowed.retryAfterSeconds());
@@ -158,16 +170,22 @@ public class AuthServiceImpl implements AuthService {
         if (identity == null || identity.getPasswordHash() == null) {
             passwordEncoder.matches(request.password(), dummyHash);
             rateLimiter.tryConsume(FAILED_LOGINS_PER_ACCOUNT, accountKey);
+            log.info("Failed sign-in (unknown account) from {}", client.ipAddress());
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, INVALID_LOGIN);
         }
         if (!passwordEncoder.matches(request.password(), identity.getPasswordHash())) {
             rateLimiter.tryConsume(FAILED_LOGINS_PER_ACCOUNT, accountKey);
+            log.info("Failed sign-in (wrong password) for user {} from {}", identity.getUser().getId(), client.ipAddress());
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, INVALID_LOGIN);
         }
         User user = identity.getUser();
         if (user.getDisabledAt() != null) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This account is disabled");
+            log.info("Sign-in refused: user {} is blocked", user.getId());
+            String reason = user.getBlockedReason();
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, reason == null || reason.isBlank()
+                    ? "This account is blocked" : "This account is blocked. Reason: " + reason);
         }
+        log.info("Signed in: user {} from {}", user.getId(), client.ipAddress());
         user.setLastLoginAt(now());
         identity.setLastUsedAt(now());
         return issueSession(user, identity, UUID.randomUUID(), client, null);
@@ -188,6 +206,8 @@ public class AuthServiceImpl implements AuthService {
             boolean justRotated = "rotated".equals(current.getRevokedReason())
                     && current.getRevokedAt().isAfter(now.minus(ROTATION_GRACE));
             if (!justRotated) {
+                log.warn("Refresh token reused for user {} (possibly stolen): every session of that sign-in ended",
+                        current.getUserId());
                 revokeFamily(current.getFamilyId(), "reuse_detected");
             }
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, INVALID_SESSION);
@@ -244,6 +264,7 @@ public class AuthServiceImpl implements AuthService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The new password must be different");
         }
         setPassword(identity, request.new_password(), "password_changed");
+        log.info("Password changed: user {}; other sessions signed out", userId);
         identity.setLastUsedAt(now());
         return issueSession(identity.getUser(), identity, UUID.randomUUID(), client, null);
     }
@@ -311,6 +332,7 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, INVALID_RESET));
         token.setUsedAt(now);
         setPassword(identity, request.new_password(), "password_reset");
+        log.info("Password reset with an emailed link: user {}", token.getUserId());
     }
 
     /** Stores a new password hash and signs out every session; unused reset links stop working. */

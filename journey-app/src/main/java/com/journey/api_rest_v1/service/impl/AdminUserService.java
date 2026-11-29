@@ -8,7 +8,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -28,7 +31,8 @@ import com.journey.api_rest_v1.service.AuthService.ClientInfo;
 
 /**
  * User management for admins: finding users, blocking and unblocking them, and emailing them a password reset
- * link. Blocking signs the user out everywhere at once (every session and access token is revoked); sign-in,
+ * link. Blocking needs a reason, which is emailed to the user (and shown when they try to sign in); unblocking
+ * emails them too. Blocking signs the user out everywhere at once (every session and access token is revoked); sign-in,
  * refresh, and password reset already refuse blocked accounts.
  *
  * <p>The head admin (the seeded "admin" account) alone grants and removes admin rights and blocks other admins.
@@ -39,12 +43,15 @@ import com.journey.api_rest_v1.service.AuthService.ClientInfo;
 public class AdminUserService {
 
     public static final int MAX_PAGE_SIZE = 100;
+    public static final int MAX_REASON = 1000;
+
+    private static final Logger log = LoggerFactory.getLogger(AdminUserService.class);
 
     /** Which users to list. */
     public enum Status { ALL, ACTIVE, BLOCKED, ADMIN }
 
     private static final String LIST_SQL = """
-            SELECT u.id, u.display_name, u.email, u.is_admin, u.is_head_admin, u.disabled_at, u.last_login_at, u.created_at,
+            SELECT u.id, u.display_name, u.email, u.is_admin, u.is_head_admin, u.disabled_at, u.blocked_reason, u.last_login_at, u.created_at,
                    p.provider_subject AS username, (p.id IS NOT NULL) AS has_password,
                    COUNT(*) OVER () AS total
             FROM users u
@@ -67,11 +74,15 @@ public class AdminUserService {
     private final AccessTokenRepository accessTokens;
     private final PasswordResetTokenRepository resetTokens;
     private final AuthService authService;
+    private final ApplicationEventPublisher events;
+    private final MailTemplates mail;
     private final boolean mailConfigured;
 
     public AdminUserService(NamedParameterJdbcTemplate jdbc, UserRepository users, RefreshTokenRepository refreshTokens,
             AccessTokenRepository accessTokens, PasswordResetTokenRepository resetTokens, AuthService authService,
-            @Value("${spring.mail.host:}") String mailHost) {
+            ApplicationEventPublisher events, MailTemplates mail, @Value("${spring.mail.host:}") String mailHost) {
+        this.events = events;
+        this.mail = mail;
         this.jdbc = jdbc;
         this.users = users;
         this.refreshTokens = refreshTokens;
@@ -106,7 +117,14 @@ public class AdminUserService {
 
     /** Blocks the user and signs them out everywhere. Blocking an already blocked user changes nothing. */
     @Transactional
-    public AdminUserDto block(UUID adminId, UUID userId) {
+    public AdminUserDto block(UUID adminId, UUID userId, String reason) {
+        String why = reason == null ? "" : reason.trim();
+        if (why.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Give a reason; it is emailed to the user");
+        }
+        if (why.length() > MAX_REASON) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Keep the reason under " + MAX_REASON + " characters");
+        }
         if (adminId.equals(userId)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot block your own account");
         }
@@ -124,6 +142,9 @@ public class AdminUserService {
             refreshTokens.revokeAllForUser(userId, now, "admin");
             accessTokens.revokeAllForUser(userId, now);
             resetTokens.invalidateAllForUser(userId, now);
+            user.setBlockedReason(why);
+            events.publishEvent(mail.blocked(user.getEmail(), user.getDisplayName(), why));
+            log.info("Admin {} blocked user {}", adminId, userId);
         }
         return one(userId);
     }
@@ -148,6 +169,7 @@ public class AdminUserService {
         if (user.isAdmin() != admin) {
             user.setAdmin(admin);
             accessTokens.revokeAllForUser(userId, OffsetDateTime.now(ZoneOffset.UTC));
+            log.info("Head admin {} {} admin rights {} user {}", actorId, admin ? "granted" : "removed", admin ? "to" : "from", userId);
         }
         return one(userId);
     }
@@ -159,7 +181,12 @@ public class AdminUserService {
         if (user.isAdmin() && !find(adminId).isHeadAdmin()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the head admin can unblock another admin");
         }
+        if (user.getDisabledAt() != null) {
+            events.publishEvent(mail.unblocked(user.getEmail(), user.getDisplayName()));
+            log.info("Admin {} unblocked user {}", adminId, userId);
+        }
         user.setDisabledAt(null);
+        user.setBlockedReason(null);
         return one(userId);
     }
 
@@ -195,6 +222,7 @@ public class AdminUserService {
                 rs.getBoolean("is_admin"),
                 rs.getBoolean("is_head_admin"),
                 rs.getObject("disabled_at", OffsetDateTime.class),
+                rs.getString("blocked_reason"),
                 rs.getObject("last_login_at", OffsetDateTime.class),
                 rs.getObject("created_at", OffsetDateTime.class),
                 rs.getBoolean("has_password") && email != null && !email.isBlank());

@@ -5,6 +5,8 @@ import java.util.stream.Collectors;
 
 import java.sql.SQLException;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -25,9 +27,13 @@ import jakarta.servlet.http.HttpServletRequest;
  * request bodies say what is wrong: {@code detail} lists the failed rules ("Email is required; Password must be
  * at least 8 characters") and {@code errors} maps each field to its message, so forms can show them. Deleting
  * something that is still in use (a trait a character has) answers 409 with an explanation instead of a bare 500.
+ * Anything unexpected is logged with its stack trace and the request id, and the 500 response carries the same id
+ * ({@code requestId}) so a bug report can be matched to the log.
  */
 @RestControllerAdvice
 public class ValidationErrorHandler extends ResponseEntityExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(ValidationErrorHandler.class);
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
@@ -51,10 +57,21 @@ public class ValidationErrorHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ProblemDetail> handleStillInUse(DataIntegrityViolationException ex, HttpServletRequest request) {
         if (!"DELETE".equalsIgnoreCase(request.getMethod()) || !FOREIGN_KEY_VIOLATION.equals(sqlState(ex))) {
-            throw ex;
+            return handleUnexpected(ex, request);
         }
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
                 "This is still in use (for example by a character), so it cannot be deleted. Remove it there first."));
+    }
+
+    /** Anything not handled elsewhere: logged with its stack trace; the client gets a reference to quote. */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ProblemDetail> handleUnexpected(Exception ex, HttpServletRequest request) {
+        String requestId = RequestLoggingFilter.currentId();
+        log.error("Unexpected error on {} {}", request.getMethod(), request.getRequestURI(), ex);
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
+                "Something went wrong on our side. If it keeps happening, report it with reference " + requestId + ".");
+        problem.setProperty("requestId", requestId);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(problem);
     }
 
     private static String sqlState(Throwable error) {

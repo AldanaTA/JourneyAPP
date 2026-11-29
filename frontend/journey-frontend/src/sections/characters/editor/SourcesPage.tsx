@@ -28,7 +28,7 @@ export default function SourcesPage({
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center gap-3 bg-[#201a12] px-3 py-3 text-white">
+      <header className="flex items-center gap-3 bg-header px-3 py-3 text-white">
         <button
           type="button"
           onClick={onCancel}
@@ -43,7 +43,7 @@ export default function SourcesPage({
       <main className="flex-1 overflow-y-auto px-4 py-6">
         <div className="mx-auto max-w-xl space-y-5">
           <div>
-            <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-violet-600">Step 1</p>
+            <p className="mb-1 text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-violet-600">Step 1</p>
             <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Choose your content</h2>
             <p className="mt-1 text-sm text-slate-600">
               Races, jobs, traits, powers, and items will come from the sources you pick here.
@@ -58,7 +58,7 @@ export default function SourcesPage({
                 <li key={source.id}>
                   <div
                     className={cn(
-                      "flex items-center gap-3 rounded-2xl border bg-white p-3.5 shadow-sm transition",
+                      "flex items-center gap-3 rounded-2xl border bg-surface p-3.5 shadow-sm transition",
                       on ? "border-violet-300" : "border-slate-200",
                     )}
                   >
@@ -79,7 +79,7 @@ export default function SourcesPage({
                       aria-label={locked ? `${source.name} is always included` : `${on ? "Remove" : "Add"} ${source.name}`}
                       className={cn(
                         "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 transition",
-                        on ? "border-violet-600 bg-violet-600 text-white" : "border-slate-300 bg-white text-transparent hover:border-violet-400",
+                        on ? "border-violet-600 bg-violet-600 text-white" : "border-slate-300 bg-surface text-transparent hover:border-violet-400",
                         locked && "opacity-70",
                       )}
                     >

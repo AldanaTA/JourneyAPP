@@ -15,6 +15,7 @@ have the job.
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import uuid
 from dataclasses import dataclass, field
@@ -27,6 +28,8 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from helpers.auth_helpers import AuthenticatedUser, require_admin
 from helpers.upload_helpers import MAX_UPLOAD_BYTES, MAX_UPLOAD_MB
 
+
+log = logging.getLogger("journey.agents.import_jobs")
 
 router = APIRouter(
     prefix="/api/import-jobs",
@@ -128,7 +131,8 @@ async def _run(job: ImportJob, app: Any, authorization: str, data: bytes, conten
             response = await client.post(
                 f"/api/{job.kind}/import/{job.action}",
                 params=job.params,
-                headers={"Authorization": authorization},
+                # The job id doubles as the request id, so the importer's log lines can be found by job.
+                headers={"Authorization": authorization, "X-Request-Id": job.id},
                 files={"file": (job.file_name, data, content_type)},
             )
         job.status_code = response.status_code
@@ -145,8 +149,16 @@ async def _run(job: ImportJob, app: Any, authorization: str, data: bytes, conten
     except Exception as exc:  # noqa: BLE001 - any failure is reported on the job
         job.status = "failed"
         job.error = f"The import stopped unexpectedly: {exc}"
+        log.exception("Import job %s (%s/%s) crashed", job.id, job.kind, job.action)
     finally:
         job.finished_at = _now()
+        seconds = int((job.finished_at - job.created_at).total_seconds())
+        if job.status == "done":
+            log.info("Import job %s (%s/%s, commit=%s) done in %ss: %s", job.id, job.kind, job.action,
+                     job.params.get("commit"), seconds, job.summary()["counts"])
+        else:
+            log.warning("Import job %s (%s/%s) failed after %ss (HTTP %s): %s", job.id, job.kind, job.action,
+                        seconds, job.status_code, job.error)
 
 
 async def _read_limited(file: UploadFile) -> bytes:
@@ -193,6 +205,7 @@ async def start_import_job(
         created_at=_now(),
     )
     _jobs[job.id] = job
+    log.info("Import job %s started: %s/%s, commit=%s, by %s", job.id, kind, action, job.params.get("commit"), user.id)
     job.task = asyncio.create_task(
         _run(job, request.app, request.headers.get("authorization", ""), data,
              file.content_type or "application/octet-stream")

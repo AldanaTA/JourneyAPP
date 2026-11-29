@@ -32,6 +32,10 @@ useAuthStore.subscribe((state, previous) => {
 export async function errorMessage(response: Response): Promise<string> {
   try {
     const body: unknown = await response.json();
+    // A 500 carries a reference to the server log; remembered so a bug report can include it.
+    if (body && typeof body === "object" && "requestId" in body && typeof body.requestId === "string") {
+      rememberErrorReference(body.requestId);
+    }
     if (body && typeof body === "object" && "detail" in body && typeof body.detail === "string") {
       return body.detail;
     }
@@ -39,6 +43,26 @@ export async function errorMessage(response: Response): Promise<string> {
     // Not JSON; use the status below.
   }
   return response.statusText || `Request failed (${response.status})`;
+}
+
+const ERROR_REFERENCE_KEY = "journey:lastErrorReference";
+
+function rememberErrorReference(reference: string) {
+  try {
+    sessionStorage.setItem(ERROR_REFERENCE_KEY, JSON.stringify({ reference, at: Date.now() }));
+  } catch {
+    // Storage unavailable (private mode): the report just goes without it.
+  }
+}
+
+/** The reference of the last server error in this tab, if it happened in the last 30 minutes. */
+export function lastErrorReference(): string | null {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(ERROR_REFERENCE_KEY) ?? "null") as { reference: string; at: number } | null;
+    return saved && Date.now() - saved.at < 30 * 60_000 ? saved.reference : null;
+  } catch {
+    return null;
+  }
 }
 
 function requestRefresh(): Promise<Response> {

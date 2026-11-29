@@ -26,10 +26,10 @@ export function ChipGroup<T extends string>({ label, options, selected, format, 
               aria-pressed={isSelected}
               onClick={() => onToggle(option)}
               className={[
-                "rounded-full border px-3 py-1.5 text-[11px] font-medium uppercase tracking-wide transition",
+                "rounded-full border px-3 py-1.5 text-[0.6875rem] font-medium uppercase tracking-wide transition",
                 isSelected
                   ? "border-violet-500 bg-violet-100 text-violet-700"
-                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100",
+                  : "border-slate-200 bg-surface text-slate-600 hover:bg-slate-100",
               ].join(" ")}
             >
               {format ? format(option) : option}

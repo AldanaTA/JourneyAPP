@@ -73,7 +73,7 @@ export default function PrepView() {
       </main>
       <nav
         aria-label="Prep sections"
-        className="absolute inset-x-0 bottom-0 z-20 border-t border-white/10 bg-[#201a12] px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-1"
+        className="absolute inset-x-0 bottom-0 z-20 border-t border-white/10 bg-header px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-1"
       >
         <div className="mx-auto flex max-w-3xl justify-between overflow-x-auto [scrollbar-width:none]">
           {TABS.map(({ id, label, icon: Icon }) => (
@@ -84,7 +84,7 @@ export default function PrepView() {
               aria-current={tab === id ? "page" : undefined}
               title={label}
               className={cn(
-                "flex min-w-[44px] flex-1 flex-col items-center gap-0.5 rounded-xl px-0.5 py-1.5 text-[9px] font-semibold tracking-wide transition sm:text-[10px]",
+                "flex min-w-[44px] flex-1 flex-col items-center gap-0.5 rounded-xl px-0.5 py-1.5 text-[0.5625rem] font-semibold tracking-wide transition sm:text-[0.625rem]",
                 tab === id ? "bg-violet-500 text-white shadow shadow-violet-500/30" : "text-white/70 hover:bg-white/10 hover:text-white",
               )}
             >

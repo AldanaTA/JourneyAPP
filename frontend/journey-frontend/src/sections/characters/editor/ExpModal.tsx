@@ -58,7 +58,7 @@ export default function ExpModal({ onClose }: { onClose: () => void }) {
           ["Left", b.expRemaining, b.expRemaining < 0 ? "text-red-600" : "text-violet-700"],
         ].map(([label, value, tone]) => (
           <div key={label as string} className="rounded-xl bg-slate-50 px-2 py-2">
-            <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{label}</div>
+            <div className="text-[0.6875rem] font-bold uppercase tracking-wide text-slate-500">{label}</div>
             <div className={cn("text-2xl font-bold tabular-nums", tone as string)}>{value}</div>
           </div>
         ))}

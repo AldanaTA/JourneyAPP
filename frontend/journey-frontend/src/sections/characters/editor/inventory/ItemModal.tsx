@@ -30,7 +30,7 @@ function ItemInfo({ item, onMore }: { item: Item; onMore: () => void }) {
     <div className="mb-3 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
       <div className="flex flex-wrap gap-1.5">
         {facts.map((fact) => (
-          <span key={fact} className="rounded-md bg-white px-1.5 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">{fact}</span>
+          <span key={fact} className="rounded-md bg-surface px-1.5 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">{fact}</span>
         ))}
       </div>
       {damage && (

@@ -197,7 +197,7 @@ export function JobFilter({ onApply, initialFilters = null }: JobFilterProps) {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <form role="search" onSubmit={submitSearch} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm">
+        <form role="search" onSubmit={submitSearch} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-surface px-3 py-2 shadow-sm">
           <Search className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
           <input
             type="search"
@@ -223,12 +223,12 @@ export function JobFilter({ onApply, initialFilters = null }: JobFilterProps) {
         <button
           type="button"
           onClick={openMenu}
-          className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-100"
+          className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-surface text-slate-600 shadow-sm transition hover:bg-slate-100"
           aria-label={activeCount > 0 ? `Open job filters (${activeCount} active)` : "Open job filters"}
         >
           <SlidersHorizontal className="h-4 w-4" />
           {activeCount > 0 && (
-            <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-violet-600 px-1 text-[10px] font-semibold text-white">
+            <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-violet-600 px-1 text-[0.625rem] font-semibold text-white">
               {activeCount}
             </span>
           )}
@@ -238,7 +238,7 @@ export function JobFilter({ onApply, initialFilters = null }: JobFilterProps) {
       {/* Portaled to <body> so ancestors with backdrop-filter/transform cannot trap the fixed overlay. */}
       {menuOpen && createPortal(
         <div
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/60 sm:items-center sm:p-4"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 sm:items-center sm:p-4"
           onClick={() => setMenuOpen(false)}
         >
           <form
@@ -246,7 +246,7 @@ export function JobFilter({ onApply, initialFilters = null }: JobFilterProps) {
             aria-modal="true"
             aria-labelledby="job-filter-title"
             onSubmit={submitFilters}
-            className="flex h-[85dvh] w-full sm:h-auto sm:max-h-[90dvh] max-w-xl flex-col rounded-t-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-2xl"
+            className="flex h-[85dvh] w-full sm:h-auto sm:max-h-[90dvh] max-w-xl flex-col rounded-t-2xl border border-slate-200 bg-surface shadow-2xl sm:rounded-2xl"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 p-4">
@@ -279,10 +279,10 @@ export function JobFilter({ onApply, initialFilters = null }: JobFilterProps) {
                         aria-pressed={selected}
                         onClick={() => toggleCategory(category)}
                         className={[
-                          "rounded-full border px-3 py-1.5 text-[11px] font-medium uppercase tracking-wide transition",
+                          "rounded-full border px-3 py-1.5 text-[0.6875rem] font-medium uppercase tracking-wide transition",
                           selected
                             ? "border-violet-500 bg-violet-100 text-violet-700"
-                            : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100",
+                            : "border-slate-200 bg-surface text-slate-600 hover:bg-slate-100",
                         ].join(" ")}
                       >
                         {category}
@@ -309,7 +309,7 @@ export function JobFilter({ onApply, initialFilters = null }: JobFilterProps) {
                           onClick={() => setDraft((current) => ({ ...current, matchMode: value }))}
                           className={[
                             "rounded-md px-3 py-1.5 text-xs font-medium transition",
-                            selected ? "bg-white text-violet-700 shadow-sm" : "text-slate-600 hover:text-slate-900",
+                            selected ? "bg-surface text-violet-700 shadow-sm" : "text-slate-600 hover:text-slate-900",
                           ].join(" ")}
                         >
                           {label}
@@ -351,7 +351,7 @@ export function JobFilter({ onApply, initialFilters = null }: JobFilterProps) {
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-700"
+                className="keep-dark rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-700"
               >
                 Apply
               </button>

@@ -22,7 +22,7 @@ export default function SheetsTab() {
   return (
     <div className="space-y-3">
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-600">Campaign content</p>
+        <p className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-violet-600">Campaign content</p>
         <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Character sheets</h2>
         <p className="text-sm text-slate-600">Starting attributes players can pick besides Physical, Magic, and Balanced.</p>
       </div>
@@ -34,7 +34,7 @@ export default function SheetsTab() {
             <button
               type="button"
               onClick={() => setEditing(s)}
-              className="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left shadow-sm hover:border-violet-300"
+              className="block w-full rounded-xl border border-slate-200 bg-surface px-3 py-2.5 text-left shadow-sm hover:border-violet-300"
             >
               <span className="block font-semibold text-slate-900">{s.name}</span>
               <span className="block text-xs tabular-nums text-slate-500">

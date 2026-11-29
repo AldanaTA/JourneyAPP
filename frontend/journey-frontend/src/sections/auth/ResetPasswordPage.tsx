@@ -47,7 +47,7 @@ function ResetPasswordPage() {
       <AuthPageHeader title="Choose a new password" />
 
       {!token ? (
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-surface p-5 shadow-sm">
           <ErrorBox message="This page needs the link from your reset email." />
           <p className="text-center text-sm">
             <Link to="/forgot-password" className="font-medium text-violet-700 hover:text-violet-900">
@@ -56,7 +56,7 @@ function ResetPasswordPage() {
           </p>
         </div>
       ) : (
-        <form onSubmit={submit} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <form onSubmit={submit} className="space-y-4 rounded-2xl border border-slate-200 bg-surface p-5 shadow-sm">
           <Field
             id="reset-password"
             label="New password"

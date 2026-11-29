@@ -167,7 +167,7 @@ export function PickerModal<T>({
                 <div
                   className={cn(
                     "flex w-full items-start gap-3 rounded-xl border px-3 py-2.5 transition",
-                    isSelected ? "border-violet-400 bg-violet-50" : "border-slate-200 bg-white hover:border-slate-300",
+                    isSelected ? "border-violet-400 bg-violet-50" : "border-slate-200 bg-surface hover:border-slate-300",
                     reason !== null && "opacity-50",
                   )}
                 >
@@ -185,7 +185,7 @@ export function PickerModal<T>({
                       className={cn(
                         "flex h-5 w-5 items-center justify-center border",
                         multiple ? "rounded-md" : "rounded-full",
-                        isSelected ? "border-violet-600 bg-violet-600 text-white" : "border-slate-300 bg-white",
+                        isSelected ? "border-violet-600 bg-violet-600 text-white" : "border-slate-300 bg-surface",
                       )}
                     >
                       {isSelected && <Check size={13} strokeWidth={3} />}
@@ -200,7 +200,7 @@ export function PickerModal<T>({
                     {renderRow(item)}
                     {reason && <span className="mt-0.5 block text-xs text-amber-700">{reason}</span>}
                     {isSelected && renderDetails && <span className="mt-2 block">{renderDetails(item)}</span>}
-                    {renderFullDetails && <span className="mt-1 block text-[11px] font-medium text-violet-700">Tap for full details</span>}
+                    {renderFullDetails && <span className="mt-1 block text-[0.6875rem] font-medium text-violet-700">Tap for full details</span>}
                   </button>
                 </div>
               </li>
@@ -249,7 +249,7 @@ export function FilterChips<V extends string>({
             "rounded-full border px-2.5 py-1 text-xs font-medium transition",
             value === option.value
               ? "border-violet-500 bg-violet-600 text-white"
-              : "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
+              : "border-slate-200 bg-surface text-slate-600 hover:border-slate-300",
           )}
         >
           {option.label}
@@ -276,7 +276,7 @@ export function FilterSelect<V extends string>({
       aria-label={label}
       value={value}
       onChange={(event) => onChange(event.target.value as V | "")}
-      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-700 outline-none focus:border-violet-400"
+      className="rounded-lg border border-slate-200 bg-surface px-2.5 py-1.5 text-sm text-slate-700 outline-none focus:border-violet-400"
     >
       <option value="">{label}</option>
       {options.map((option) => (

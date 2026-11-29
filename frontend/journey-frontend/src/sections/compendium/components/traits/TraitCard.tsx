@@ -19,7 +19,7 @@ export const TraitCard = memo(function TraitCard({ trait, onViewDetails }: Trait
       type="button"
       onClick={() => onViewDetails(trait)}
       aria-label={`View details for ${trait.traitName}`}
-      className="block w-full rounded-xl border border-slate-700 bg-slate-900/80 p-4 text-left text-slate-100 shadow-sm transition-colors hover:border-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 active:bg-slate-900"
+      className="themed-panel block w-full rounded-xl border border-slate-700 bg-slate-900/80 p-4 text-left text-slate-100 shadow-sm transition-colors hover:border-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 active:bg-slate-900"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -55,7 +55,7 @@ export const TraitCard = memo(function TraitCard({ trait, onViewDetails }: Trait
             trait.categories.map((category) => (
               <span
                 key={category}
-                className="rounded-full border border-violet-500/40 bg-violet-500/10 px-2 py-1 text-[10px] font-medium uppercase tracking-wide text-violet-200"
+                className="rounded-full border border-violet-500/40 bg-violet-500/10 px-2 py-1 text-[0.625rem] font-medium uppercase tracking-wide text-violet-200"
               >
                 {formatTraitCategory(category)}
               </span>

@@ -217,7 +217,7 @@ export function Chips({ label, values, options, onChange }: { label: string; val
               onClick={() => onChange(on ? values.filter((v) => v !== o.value) : [...values, o.value])}
               className={cn(
                 "rounded-full border px-2.5 py-1 text-xs font-medium",
-                on ? "border-violet-500 bg-violet-600 text-white" : "border-slate-200 bg-white text-slate-600",
+                on ? "border-violet-500 bg-violet-600 text-white" : "border-slate-200 bg-surface text-slate-600",
               )}
             >
               {o.label}

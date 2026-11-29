@@ -21,7 +21,7 @@ export function TraitAccordionItem({ trait }: { trait: Trait }) {
       <summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-3 [&::-webkit-details-marker]:hidden">
         <div className="min-w-0">
           <h4 className="truncate font-semibold text-white">{trait.traitName}</h4>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-300">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.6875rem] text-slate-300">
             <span className="rounded-full bg-slate-900 px-2 py-0.5">LVL {trait.lvl ?? "—"}</span>
             <span className="rounded-full bg-slate-900 px-2 py-0.5">Cost {trait.purchaseCost ?? "—"}</span>
             <span className="rounded-full bg-slate-900 px-2 py-0.5">{formatTraitUses(trait)}</span>
@@ -62,7 +62,7 @@ export function TraitAccordionItem({ trait }: { trait: Trait }) {
             {trait.categories.map((category) => (
               <span
                 key={category}
-                className="rounded-full border border-violet-500/40 bg-violet-500/10 px-2 py-1 text-[10px] font-medium uppercase tracking-wide text-violet-200"
+                className="rounded-full border border-violet-500/40 bg-violet-500/10 px-2 py-1 text-[0.625rem] font-medium uppercase tracking-wide text-violet-200"
               >
                 {formatTraitCategory(category)}
               </span>

@@ -6,7 +6,7 @@ import { NumberInput } from "@/components/NumberInput";
 import { cn } from "@/lib/utils";
 
 export const inputClass =
-  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-900 outline-none " +
+  "w-full rounded-lg border border-slate-200 bg-surface px-3 py-2 text-base text-slate-900 outline-none " +
   "placeholder:text-slate-400 focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:bg-slate-50 " +
   "disabled:text-slate-500 sm:text-sm";
 
@@ -43,7 +43,7 @@ export function Modal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 backdrop-blur-[2px] sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
@@ -52,7 +52,7 @@ export function Modal({
         aria-labelledby={titleId}
         onClick={(event) => event.stopPropagation()}
         className={cn(
-          "flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-[#fffdfb] text-slate-900 shadow-2xl sm:rounded-2xl",
+          "flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-raised text-slate-900 shadow-2xl sm:rounded-2xl",
           wide ? "sm:max-w-2xl" : "sm:max-w-md",
           tall && "h-[92dvh] sm:h-[80dvh]",
         )}
@@ -103,9 +103,9 @@ export function Panel({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const shown = !collapsible || open;
-  const heading = <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700">{title}</h3>;
+  const heading = <h3 className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-violet-700">{title}</h3>;
   return (
-    <section className={cn("rounded-2xl border border-slate-200 bg-white p-4 shadow-sm", className)}>
+    <section className={cn("rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm", className)}>
       <div className={cn("flex items-center justify-between gap-2", shown && "mb-3")}>
         {collapsible ? (
           <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="-my-1 flex flex-1 items-center gap-1.5 py-1 text-left">
@@ -146,7 +146,7 @@ export function Chip({ label, value, tone = "slate" }: { label: string; value: R
     amber: "bg-amber-100 text-amber-800",
   };
   return (
-    <span className={cn("inline-flex items-baseline gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium tabular-nums", tones[tone])}>
+    <span className={cn("inline-flex items-baseline gap-1 rounded-md px-1.5 py-0.5 text-[0.6875rem] font-medium tabular-nums", tones[tone])}>
       <span className="font-semibold">{value}</span>
       <span className="opacity-75">{label}</span>
     </span>
@@ -237,7 +237,7 @@ export function Stepper({
           aria-label="Decrease"
           onClick={() => onChange(clamp(value - step))}
           disabled={value - step < min}
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+          className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-surface text-slate-700 hover:bg-slate-50 disabled:opacity-40"
         >
           <Minus size={16} />
         </button>
@@ -247,14 +247,14 @@ export function Stepper({
           min={min}
           max={max}
           onChange={(n) => onChange(clamp(n ?? 0))}
-          className="h-9 w-16 rounded-lg border border-slate-200 bg-white text-center text-base font-semibold tabular-nums outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 sm:text-sm"
+          className="h-9 w-16 rounded-lg border border-slate-200 bg-surface text-center text-base font-semibold tabular-nums outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 sm:text-sm"
         />
         <button
           type="button"
           aria-label="Increase"
           onClick={() => onChange(clamp(value + step))}
           disabled={value + step > max}
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+          className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-surface text-slate-700 hover:bg-slate-50 disabled:opacity-40"
         >
           <Plus size={16} />
         </button>
@@ -317,7 +317,7 @@ export function PrimaryButton({ children, className, ...props }: React.ButtonHTM
       type="button"
       {...props}
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-700 disabled:opacity-50",
+        "inline-flex items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:brightness-90 disabled:opacity-50",
         className,
       )}
     >
@@ -332,7 +332,7 @@ export function SecondaryButton({ children, className, ...props }: React.ButtonH
       type="button"
       {...props}
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50",
+        "inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-surface px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50",
         className,
       )}
     >
@@ -394,7 +394,7 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onConfirm}
-            className="rounded-lg bg-red-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-red-700"
+            className="rounded-lg bg-red-600 px-3.5 py-2 text-sm font-semibold text-white hover:brightness-90"
           >
             {confirmLabel}
           </button>

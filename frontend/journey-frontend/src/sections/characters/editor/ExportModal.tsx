@@ -90,7 +90,7 @@ export function ExportModal({ characterId, onClose }: { characterId: string; onC
           <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
             {check.removals.map((r) => (
               <li key={`${r.kind}:${r.id}`} className="flex items-center gap-2 px-3 py-2 text-sm">
-                <span className="w-14 shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-center text-[10px] font-semibold uppercase text-slate-600">{KIND_LABELS[r.kind]}</span>
+                <span className="w-14 shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-center text-[0.625rem] font-semibold uppercase text-slate-600">{KIND_LABELS[r.kind]}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium text-slate-900">{r.name}{r.quantity > 1 ? ` ×${r.quantity}` : ""}</span>
                   <span className="block text-xs text-slate-500">

@@ -19,6 +19,12 @@ services:
     image: caddy:2-alpine
     container_name: caddy
     restart: unless-stopped
+    # Keep at most 5 x 10 MB of logs (docker logs <name>).
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     # Only needed to reach the site without the tunnel (e.g. testing on the LAN). The tunnel reaches
     # caddy:80 inside Docker, so this can be removed in production.
     ports:
@@ -37,6 +43,12 @@ services:
     container_name: cloudflared
     command: tunnel --no-autoupdate run
     restart: unless-stopped
+    # Keep at most 5 x 10 MB of logs (docker logs <name>).
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Set TUNNEL_TOKEN in .env (Cloudflare Zero Trust > Networks > Tunnels)}
     depends_on:
