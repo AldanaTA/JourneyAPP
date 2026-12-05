@@ -80,19 +80,29 @@ jobs:
 
       - name: Set up SSH
         env:
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
           DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          APP_URL: ${{ vars.APP_URL }}
         run: |
-          for name in SSH_KEY KNOWN_HOSTS DEPLOY_HOST DEPLOY_USER; do
-            if [ -z "${!name}" ]; then echo "::error::$name is not set (see deploy/README.md)"; exit 1; fi
+          # A missing secret or variable reads as empty. Say which one, instead of failing later at Cloudflare.
+          missing=0
+          for name in DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET \
+                      DEPLOY_HOST DEPLOY_USER APP_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is empty or missing. Add it to Settings > Environments > production (secrets: DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS, CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET; variables: DEPLOY_HOST, DEPLOY_USER, APP_URL)."
+              missing=1
+            fi
           done
+          [ "$missing" -eq 0 ] || exit 1
           install -d -m 700 ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           # The server's own key: SSH refuses to connect if the server answering is not this one.
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
           # ProxyCommand: SSH talks to cloudflared instead of opening a TCP connection, and cloudflared carries it
           # through Cloudflare to the tunnel on the server. The service token is read from the environment when
           # SSH runs it, so it is never written to disk.
@@ -108,6 +118,29 @@ jobs:
           EOF
           chmod 600 ~/.ssh/config
 
+      # Fails fast, with a hint, when Cloudflare or SSH refuses us. Without this, a refused connection would look
+      # like a dropped one to the Deploy step, which would retry for minutes.
+      - name: Check the connection
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          if ! out="$(ssh -o ConnectTimeout=30 production status 2>&1)"; then
+            printf '%s\n' "$out"
+            case "$out" in
+              *"bad handshake"*|*"403"*|*"401"*)
+                echo "::error::Cloudflare Access refused the connection. Check CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET (the service token), that the Access policy's action is Service Auth and includes that token, and that DEPLOY_HOST is the SSH route's hostname." ;;
+              *"Host key verification failed"*)
+                echo "::error::The server's host key does not match DEPLOY_KNOWN_HOSTS. Its first word must be exactly DEPLOY_HOST (deploy/README.md step 1.6)." ;;
+              *"Permission denied"*)
+                echo "::error::The server refused the SSH key. Check DEPLOY_SSH_KEY, DEPLOY_USER, and the authorized_keys line (deploy/README.md step 1.4)." ;;
+              *)
+                echo "::error::Could not reach the server. Check the tunnel's SSH route (deploy/README.md step 2.1) and that cloudflared is running on the server." ;;
+            esac
+            exit 1
+          fi
+          printf '%s\n' "$out" | head -3
+
       - name: Deploy
         env:
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
@@ -118,8 +151,9 @@ jobs:
         run: |
           # shellcheck disable=SC2029
           if ssh production "deploy $SHA"; then code=0; else code=$?; fi
-          # 255 is ssh's own error: the connection failed or dropped. A deploy can restart the cloudflared container
-          # carrying this connection; the deploy keeps running on the server, so reconnect and ask how it ended.
+          # 255 is ssh's own error: the connection dropped (the previous step showed it can connect). A deploy can
+          # restart the cloudflared container carrying this connection; the deploy keeps running on the server, so
+          # reconnect and ask how it ended.
           tries=0
           while [ "$code" -eq 255 ] && [ "$tries" -lt 20 ]; do
             tries=$((tries + 1))
