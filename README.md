@@ -168,6 +168,10 @@ The API creates and updates the database itself: when it starts, Flyway runs eve
 
 On the first start, the API also creates the head admin (username `ADMIN_USERNAME`, default `admin`) with the password in `ADMIN_PASSWORD`, and refuses to start without one. After that, `ADMIN_PASSWORD` is ignored and can be removed from `.env`. Each service can also be started on its own from its folder, with that folder's `.env`.
 
+### Deploying
+
+Merging into `main` deploys automatically once CI passes: GitHub connects to the server over SSH through the Cloudflare Tunnel, and [`deploy/deploy.sh`](deploy/deploy.sh) backs up the database, checks out the tested commit, rebuilds, and rolls back if the new version is not healthy. How it works and the one-time setup: [deploy/README.md](deploy/README.md).
+
 ### Checks (CI)
 
 Every push to `main` and every pull request runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on GitHub:

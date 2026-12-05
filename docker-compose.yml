@@ -51,6 +51,11 @@ services:
         max-file: "5"
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Set TUNNEL_TOKEN in .env (Cloudflare Zero Trust > Networks > Tunnels)}
+      TUNNEL_TRANSPORT_PROTOCOL: http2
+    # Lets the tunnel reach this server's own SSH (ssh://host.docker.internal:22), which deploys use; see
+    # deploy/README.md. Inside a container, "localhost" would be the container itself.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       - caddy
 
