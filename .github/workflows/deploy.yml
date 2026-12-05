@@ -1,0 +1,156 @@
+# Deploys main to the production server after CI passes. Setup (server, Cloudflare, GitHub): deploy/README.md.
+#
+# How it reaches the server: the server has no open ports, only the Cloudflare Tunnel. This job runs on a GitHub
+# machine, connects to an SSH hostname on that tunnel (cloudflared, authenticated with a Cloudflare Access
+# service token), and logs in with an SSH key that can only run deploy/deploy.sh. That script does the work:
+# database backup, checkout, rebuild, health checks, rollback.
+name: Deploy
+
+on:
+  # After the CI workflow finishes on main. Whether it passed is checked in the job's `if` below.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # By hand: Actions > Deploy > Run workflow. Only people with write access can do this. Use it to redeploy,
+  # or to roll back by entering an older commit of main.
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit sha on main to deploy (leave empty for the latest main)"
+        required: false
+        default: ""
+
+# One deploy at a time; a second one waits instead of cancelling the one in progress (a half-finished deploy is
+# worse than a late one).
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+# The GitHub token can only read. Deploying needs no GitHub permissions, only the environment's secrets.
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to production
+    # Run when CI passed for a push to main (not for a pull request), or when started by hand.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The secrets below belong to this environment. Its deployment branch rule (main only) means no other
+    # branch, and no pull request, can run a job that reads them.
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}
+
+    steps:
+      - name: Choose the commit
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Inputs and event data go through env, never straight into the script, so they cannot inject shell code.
+          INPUT_COMMIT: ${{ inputs.commit }}
+          CI_COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
+            # Exactly the commit CI tested, even if main has moved on since.
+            sha="$CI_COMMIT"
+          elif [ -n "$INPUT_COMMIT" ]; then
+            sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$INPUT_COMMIT" --jq .sha)"
+          else
+            sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          fi
+          if ! printf '%s' "$sha" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::Not a commit: '$sha'"; exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Deploying $sha" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install cloudflared
+        env:
+          CLOUDFLARED_VERSION: "2026.12.0"
+        run: |
+          curl -fsSL -o cloudflared.deb \
+            "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-linux-amd64.deb"
+          sudo dpkg -i cloudflared.deb
+          cloudflared --version
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+        run: |
+          for name in SSH_KEY KNOWN_HOSTS DEPLOY_HOST DEPLOY_USER; do
+            if [ -z "${!name}" ]; then echo "::error::$name is not set (see deploy/README.md)"; exit 1; fi
+          done
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # The server's own key: SSH refuses to connect if the server answering is not this one.
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # ProxyCommand: SSH talks to cloudflared instead of opening a TCP connection, and cloudflared carries it
+          # through Cloudflare to the tunnel on the server. The service token is read from the environment when
+          # SSH runs it, so it is never written to disk.
+          cat > ~/.ssh/config <<EOF
+          Host production
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+            ProxyCommand cloudflared access ssh --hostname %h --service-token-id "\$CF_ACCESS_CLIENT_ID" --service-token-secret "\$CF_ACCESS_CLIENT_SECRET"
+          EOF
+          chmod 600 ~/.ssh/config
+
+      - name: Deploy
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          SHA: ${{ steps.commit.outputs.sha }}
+        # The server's authorized_keys forces this key to run deploy/deploy.sh; "deploy <sha>" is passed to it.
+        # $SHA is filled in here on purpose (a checked 40-character sha); the server only ever sees "deploy <sha>".
+        run: |
+          # shellcheck disable=SC2029
+          if ssh production "deploy $SHA"; then code=0; else code=$?; fi
+          # 255 is ssh's own error: the connection failed or dropped. A deploy can restart the cloudflared container
+          # carrying this connection; the deploy keeps running on the server, so reconnect and ask how it ended.
+          tries=0
+          while [ "$code" -eq 255 ] && [ "$tries" -lt 20 ]; do
+            tries=$((tries + 1))
+            echo "::warning::SSH connection lost; reconnecting to get the result (try $tries)"
+            sleep 15
+            # shellcheck disable=SC2029
+            if ssh production "result $SHA"; then code=0; else code=$?; fi
+          done
+          exit "$code"
+
+      # The server already waited for every container's health check. This checks the whole path a visitor takes:
+      # Cloudflare -> tunnel -> Caddy -> frontend, and Caddy -> API.
+      - name: Check the site from outside
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          check() {  # check <path> <expected HTTP status>
+            for _ in $(seq 1 10); do
+              code="$(curl -s -o /dev/null -w '%{http_code}' "$APP_URL$1")" || code=000
+              [ "$code" = "$2" ] && { echo "$1 -> $code"; return 0; }
+              sleep 3
+            done
+            echo "::error::$APP_URL$1 returned $code, expected $2"; return 1
+          }
+          check / 200
+          # Signed out, this must be 401 from the API itself; 502 or 504 would mean Caddy cannot reach the API.
+          check /api/v1/auth/me 401
+
+      - name: Show the server's state if something failed
+        if: failure() && steps.commit.outputs.sha != ''
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: ssh production status || true

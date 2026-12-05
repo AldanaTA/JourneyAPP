@@ -11,3 +11,7 @@ pgdata/
 
 # Stored images (rules and other uploaded content)
 data/assets/
+
+# Deploys (deploy/deploy.sh): database backups, and the record of what is deployed
+backups/
+.deploy/
