@@ -26,7 +26,6 @@ revision ("Imported from <file>"), new ones are added, and removed ones are dele
 from __future__ import annotations
 
 import hashlib
-import os
 import re
 import struct
 import uuid

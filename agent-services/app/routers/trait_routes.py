@@ -10,18 +10,16 @@ from pydantic import BaseModel
 
 from agents.trait_importer import (
     AgentTraitImportResult,
-    extract_text,
     extract_traits_with_agent,
     insert_valid_traits,
 )
-
+from helpers.agent_helpers import extract_text
 from helpers.upload_helpers import (
     check_source_exists,
     cleanup_temp_file,
     save_upload_to_temp_file,
     validate_upload,
 )
-
 
 router = APIRouter(
     prefix="/api/traits",

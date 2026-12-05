@@ -1,0 +1,156 @@
+# Checks every push to main and every pull request: lint, type check, tests, and that each Docker image builds.
+# The deploy workflow (deploy.yml) only runs after this one succeeds on main.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch or pull request cancels the run still going for the older one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Read-only: CI never writes to the repository or publishes anything.
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend (lint, type check, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend/journey-frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22  # same as the frontend Dockerfile
+          cache: npm
+          cache-dependency-path: frontend/journey-frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      # tsc -b (type check) and vite build.
+      - run: npm run build
+
+  api:
+    name: API (tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: journey-app
+
+    # The tests start the whole app: Flyway runs every migration on this empty database, Hibernate checks the
+    # entities match the tables, and the head admin is created. Every value here is for CI only.
+    services:
+      postgres:
+        image: postgres:16-alpine  # same as backend/docker-compose.yml
+        env:
+          POSTGRES_DB: journey
+          POSTGRES_USER: journey
+          POSTGRES_PASSWORD: ci-db-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U journey -d journey"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DB_URL: jdbc:postgresql://localhost:5432/journey
+      DB_USERNAME: journey
+      DB_PASSWORD: ci-db-password
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ci-redis-password
+      JWT_SECRET: ci-only-jwt-secret-that-is-at-least-32-bytes-long
+      ADMIN_PASSWORD: ci-only-head-password-123
+      ASSET_STORAGE_DIR: /tmp/journey-assets
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Service containers cannot be given a command, so Redis (which needs --requirepass) is started here.
+      - name: Start Redis with a password
+        working-directory: .
+        run: |
+          docker run -d --name redis -p 6379:6379 redis:7-alpine redis-server --requirepass "$REDIS_PASSWORD"
+          for _ in $(seq 1 20); do
+            docker exec -e REDISCLI_AUTH="$REDIS_PASSWORD" redis redis-cli ping 2>/dev/null | grep -q PONG && exit 0
+            sleep 1
+          done
+          echo "Redis did not start" && exit 1
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21  # same as the API Dockerfile
+          cache: maven
+
+      - run: ./mvnw -B verify
+
+      - name: Keep test reports when tests fail
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-test-reports
+          path: journey-app/target/surefire-reports
+          retention-days: 7
+
+  agent-services:
+    name: Agent service (lint, import check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: agent-services
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"  # same as the agent Dockerfile
+          cache: pip
+          cache-dependency-path: agent-services/app/requirements.txt
+
+      - run: pip install -r app/requirements.txt ruff==0.17.6
+
+      # Rules are in agent-services/ruff.toml.
+      - run: ruff check --output-format github .
+
+      # Imports the app and every route, so a missing or renamed import fails here and not at deploy time.
+      - name: Import check
+        working-directory: agent-services/app
+        run: python -c "from agent_endpoints import app; print(len(app.openapi()['paths']), 'endpoints')"
+
+  images:
+    name: Docker image (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            context: journey-app
+          - name: agents
+            context: agent-services
+          - name: frontend
+            context: frontend/journey-frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      # Builds only (nothing is pushed), so a broken Dockerfile is caught before the server tries to build it.
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          push: false
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}

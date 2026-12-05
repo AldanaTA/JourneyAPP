@@ -21,7 +21,6 @@ from helpers.upload_helpers import (
     validate_upload,
 )
 
-
 router = APIRouter(
     prefix="/api/items",
     tags=["Items"],

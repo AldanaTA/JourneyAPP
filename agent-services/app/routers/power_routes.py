@@ -11,16 +11,15 @@ from pydantic import BaseModel
 from agents.power_importer import (
     AgentImportResult,
     extract_powers_with_agent,
-    extract_text,
     insert_valid_powers,
 )
+from helpers.agent_helpers import extract_text
 from helpers.upload_helpers import (
     check_source_exists,
     cleanup_temp_file,
     save_upload_to_temp_file,
     validate_upload,
 )
-
 
 router = APIRouter(
     prefix="/api/powers",

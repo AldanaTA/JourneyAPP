@@ -168,6 +168,17 @@ The API creates and updates the database itself: when it starts, Flyway runs eve
 
 On the first start, the API also creates the head admin (username `ADMIN_USERNAME`, default `admin`) with the password in `ADMIN_PASSWORD`, and refuses to start without one. After that, `ADMIN_PASSWORD` is ignored and can be removed from `.env`. Each service can also be started on its own from its folder, with that folder's `.env`.
 
+### Checks (CI)
+
+Every push to `main` and every pull request runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on GitHub:
+
+- **Frontend:** ESLint, the TypeScript type check, and the production build.
+- **API:** `./mvnw verify` against a real Postgres and a password-protected Redis. Starting the app runs every migration on an empty database and checks the entities match the tables.
+- **Agent service:** `ruff check` (rules in `agent-services/ruff.toml`) and an import of the app with every route.
+- **Docker images:** each of the three images is built (not pushed), so a broken Dockerfile shows up before a deploy.
+
+To run the same checks locally: `npm run lint && npm run build` in `frontend/journey-frontend`, `./mvnw verify` in `journey-app` (with a database and Redis), and `ruff check .` in `agent-services`.
+
 ---
 
 ## The Future

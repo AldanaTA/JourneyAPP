@@ -14,14 +14,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
 from helpers.auth_helpers import require_admin
-from routers.power_routes import router as power_router
-from routers.trait_routes import router as trait_router
-from routers.job_routes import router as job_router
-from routers.race_routes import router as race_router
-from routers.item_routes import router as item_router
 from routers.creature_routes import router as creature_router
-from routers.rules_routes import router as rules_router
 from routers.import_job_routes import router as import_job_router
+from routers.item_routes import router as item_router
+from routers.job_routes import router as job_router
+from routers.power_routes import router as power_router
+from routers.race_routes import router as race_router
+from routers.rules_routes import router as rules_router
+from routers.trait_routes import router as trait_router
 
 load_dotenv()
 
@@ -89,7 +89,6 @@ def root():
 
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon():
-    from fastapi.responses import RedirectResponse
     return RedirectResponse(url="/docs")
 
 @app.get("/health")

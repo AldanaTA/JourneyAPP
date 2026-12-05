@@ -13,29 +13,24 @@ Matches the power_importer.py pattern:
 
 from __future__ import annotations
 
-import argparse
 import json
-import os
 import re
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from dotenv import load_dotenv
 from openai import OpenAI
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from helpers.agent_helpers import (
     batch_by_char_count,
     extract_labeled_sections,
-    extract_text,
     get_max_workers,
     normalize_text,
     run_threaded_batches,
     write_json_file,
 )
-
 
 # ----------------------------
 # Your DB enum

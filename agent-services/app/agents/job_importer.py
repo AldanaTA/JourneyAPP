@@ -26,7 +26,6 @@ from openai import OpenAI
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from agents.trait_importer import (
-    AgentTraitImportResult,
     InvalidTrait,
     TraitBlock,
     TraitRow,

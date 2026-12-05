@@ -82,9 +82,9 @@ def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bear
             options={"require": ["exp", "iss", "sub"]},
         )
     except jwt.ExpiredSignatureError:
-        raise _unauthorized("Token expired")
+        raise _unauthorized("Token expired") from None
     except jwt.InvalidTokenError:
-        raise _unauthorized("Invalid token")
+        raise _unauthorized("Invalid token") from None
     if not _is_active(token):
         raise _unauthorized("The token was revoked")
     scopes = frozenset(str(claims.get("scope", "")).split())
