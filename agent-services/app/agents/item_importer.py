@@ -37,7 +37,7 @@ __all__ = [
 
 
 # ----------------------------
-# Enums (mirror backend/schema/06-items.sql)
+# Enums (mirror V8__items.sql)
 # ----------------------------
 
 ItemType = Literal[

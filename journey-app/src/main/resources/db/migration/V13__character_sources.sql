@@ -1,4 +1,3 @@
-BEGIN;
 
 -- The content sources a character is built from (chosen on the first page of character creation). Pickers
 -- for races, jobs, traits, powers, and items only offer content from these sources. The core rules are
@@ -20,4 +19,3 @@ UPDATE content_sources
 SET visibility = 'public', updated_at = NOW()
 WHERE kind = 'book' AND source_name = 'Calthora' AND visibility <> 'public';
 
-COMMIT;

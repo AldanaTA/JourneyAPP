@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -206,23 +205,5 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
 CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user_id
 ON password_reset_tokens (user_id, created_at DESC);
 
--- ----------------------------
--- Default admin
--- ----------------------------
-
--- An admin account that signs in with the username "admin". Only the bcrypt hash (cost 12) of its password
--- is stored here. Change the password after the first sign-in. Skipped if an "admin" password identity
--- already exists, so re-running this file never resets it.
-WITH existing AS (
-    SELECT 1 FROM auth_identities WHERE provider = 'password' AND provider_subject = 'admin'
-), new_user AS (
-    INSERT INTO users (display_name, is_admin)
-    SELECT 'admin', TRUE
-    WHERE NOT EXISTS (SELECT 1 FROM existing)
-    RETURNING id
-)
-INSERT INTO auth_identities (user_id, provider, provider_subject, password_hash, password_updated_at)
-SELECT id, 'password', 'admin', '$2a$12$xXIn.bfC1dMY.WH4n8qtgexIDZ6Kh53v19i/0j2cvyMuenyJWA8/S', NOW()
-FROM new_user;
-
-COMMIT;
+-- The head admin is not created here: the API creates it on first start from ADMIN_USERNAME and ADMIN_PASSWORD
+-- (see HeadAdminInitializer), so no password, or hash of one, is ever in the repository.

@@ -15,7 +15,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./schema:/docker-entrypoint-initdb.d
+    # The tables are created and updated by the API (Flyway, journey-app/src/main/resources/db/migration) when it starts.
     ports:
       - "${DB_PORT}:5432"
     healthcheck:

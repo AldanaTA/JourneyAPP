@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -236,4 +235,3 @@ CREATE TABLE IF NOT EXISTS item_weapon_properties (
 CREATE INDEX IF NOT EXISTS idx_item_weapon_properties_property_id
 ON item_weapon_properties (property_id);
 
-COMMIT;

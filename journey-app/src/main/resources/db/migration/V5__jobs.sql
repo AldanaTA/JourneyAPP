@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -147,4 +146,3 @@ DO UPDATE SET
     description = EXCLUDED.description,
     updated_at = NOW();
     
-COMMIT;

@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -76,4 +75,3 @@ CREATE TABLE IF NOT EXISTS trait_categories (
 CREATE INDEX IF NOT EXISTS idx_trait_categories_category
 ON trait_categories(category);
 
-COMMIT;

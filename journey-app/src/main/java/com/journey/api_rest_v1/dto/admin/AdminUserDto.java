@@ -10,7 +10,7 @@ public record AdminUserDto(
     String displayName,
     String email,
     boolean admin,
-    /** The head admin (the seeded "admin" account): cannot be blocked or lose admin rights. */
+    /** The head admin (created at first start from ADMIN_PASSWORD): cannot be blocked or lose admin rights. */
     boolean headAdmin,
     /** When the account was blocked, or null when it is not. */
     OffsetDateTime blockedAt,

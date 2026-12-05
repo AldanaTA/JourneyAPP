@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -226,4 +225,3 @@ SELECT
 FROM characters c
 LEFT JOIN character_inventories inv ON inv.character_id = c.id;
 
-COMMIT;

@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -126,4 +125,3 @@ CREATE TABLE IF NOT EXISTS power_categories (
 CREATE INDEX IF NOT EXISTS idx_power_categories_category
 ON power_categories (category);
 
-COMMIT;

@@ -1,11 +1,10 @@
-BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- Campaigns: a storyteller's game with its players, its own content, rules, notes, and campaign versions of the
 -- players' characters.
 --
--- A campaign IS a content source of kind 'campaign' (01-content_source.sql), so everything content already has
+-- A campaign IS a content source of kind 'campaign' (V3__content_source.sql), so everything content already has
 -- works for it unchanged:
 --   name, description, owner      content_sources.source_name / source_desc / owner_user_id
 --   players and co-storytellers   source_members: owner = the storyteller, editor = co-storyteller,
@@ -452,4 +451,3 @@ SELECT
 FROM campaigns c
 JOIN content_sources s ON s.id = c.id;
 
-COMMIT;

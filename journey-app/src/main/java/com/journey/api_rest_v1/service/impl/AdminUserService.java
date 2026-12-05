@@ -35,7 +35,7 @@ import com.journey.api_rest_v1.service.AuthService.ClientInfo;
  * emails them too. Blocking signs the user out everywhere at once (every session and access token is revoked); sign-in,
  * refresh, and password reset already refuse blocked accounts.
  *
- * <p>The head admin (the seeded "admin" account) alone grants and removes admin rights and blocks other admins.
+ * <p>The head admin (created at first start from ADMIN_PASSWORD) alone grants and removes admin rights and blocks other admins.
  * Nobody can block the head admin or take its admin rights. Who is the head admin is read from the database, not
  * the access token, so it cannot go stale.</p>
  */

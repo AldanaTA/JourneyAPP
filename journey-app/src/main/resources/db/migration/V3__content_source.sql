@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -131,4 +130,3 @@ CREATE TABLE IF NOT EXISTS user_entitlements (
 CREATE INDEX IF NOT EXISTS idx_user_entitlements_source_id
 ON user_entitlements (source_id);
 
-COMMIT;

@@ -1,4 +1,3 @@
-BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 CREATE TABLE IF NOT EXISTS races (
@@ -33,4 +32,3 @@ CREATE TABLE IF NOT EXISTS race_traits (
     CONSTRAINT uq_race_traits_sort_order UNIQUE (race_id, sort_order)
 );
 
-COMMIT;

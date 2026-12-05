@@ -6,7 +6,7 @@ export interface AuthUser {
   displayName: string;
   email: string | null;
   admin: boolean;
-  /** The head admin (the seeded "admin" account), who alone can make other users admins. */
+  /** The head admin (created when the API first starts), who alone can make other users admins. */
   headAdmin?: boolean;
 }
 

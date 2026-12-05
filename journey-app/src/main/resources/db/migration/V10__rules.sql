@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -213,4 +212,3 @@ JOIN (
 ) AS b(source_name, title, description) ON b.source_name = s.source_name
 ON CONFLICT (title_key) DO NOTHING;
 
-COMMIT;

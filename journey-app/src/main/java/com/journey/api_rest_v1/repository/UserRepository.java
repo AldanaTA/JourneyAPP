@@ -17,4 +17,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     /** Finds a user by email, ignoring case (emails are unique ignoring case). */
     @Query("SELECT u FROM User u WHERE LOWER(u.email) = LOWER(:email)")
     Optional<User> findByEmailIgnoreCase(@Param("email") String email);
+
+    /** The head admin, if one exists (there is at most one). */
+    Optional<User> findFirstByHeadAdminTrue();
 }

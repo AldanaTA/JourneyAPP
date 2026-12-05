@@ -1,7 +1,6 @@
-BEGIN;
 
--- What a character uses up during play, on top of 09-user_characters.sql, and copying characters (run after
--- 12-campaigns.sql: this replaces its copy function with one that also copies uses).
+-- What a character uses up during play, on top of V11__user_characters.sql, and copying characters (run after
+-- V14__campaigns.sql: this replaces its copy function with one that also copies uses).
 --
 -- Traits with uses (traits.trait_uses, or the character's edited trait_uses) count the uses spent since the last
 -- rest; the player resets them on a rest. Capacities spent during play (HP, WP, EP, MP) are already tracked by
@@ -113,7 +112,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Bringing a character into a campaign (see 12-campaigns.sql): only characters outside any campaign, through the
+-- Bringing a character into a campaign (see V14__campaigns.sql): only characters outside any campaign, through the
 -- copy above.
 CREATE OR REPLACE FUNCTION copy_character_to_campaign(source_character UUID, target_campaign UUID) RETURNS UUID AS $$
 BEGIN
@@ -125,4 +124,3 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-COMMIT;

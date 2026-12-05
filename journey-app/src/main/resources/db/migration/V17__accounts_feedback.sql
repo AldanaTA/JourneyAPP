@@ -1,4 +1,3 @@
-BEGIN;
 
 -- Account email changes, block reasons, and feedback / bug reports.
 
@@ -78,4 +77,3 @@ CREATE TABLE IF NOT EXISTS feedback (
 CREATE INDEX IF NOT EXISTS idx_feedback_status_created
 ON feedback (status, created_at DESC);
 
-COMMIT;

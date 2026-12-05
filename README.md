@@ -52,7 +52,7 @@ Everything runs in Docker on one host. The root `docker-compose.yml` `include`s 
 | **Frontend** | `frontend/journey-frontend` | React single-page app, built with Vite and served as static files by nginx. |
 | **Journey API** | `journey-app` | Spring Boot REST API: accounts, characters, campaigns, compendium, rules, chat (Server-Sent Events), admin. |
 | **Agent service** | `agent-services` | FastAPI service that turns rule documents (`.docx`, `.pdf`, `.txt`, `.zip`) into database content. Admin only. |
-| **Database** | `backend` | PostgreSQL 16. The schema lives in numbered SQL files (`backend/schema/00-…` to `15-…`). |
+| **Database** | `backend` | PostgreSQL 16. The schema is Flyway migrations in the API (`journey-app/src/main/resources/db/migration`, `V1__…` to `V17__…`). |
 | **Cache & messaging** | `journey-app` | Redis for caching, rate limits, and fanning out chat messages. |
 | **Edge** | repository root | Caddy (routing, real client IPs) and cloudflared (the tunnel). |
 
@@ -148,9 +148,8 @@ JourneyAPP/
 ├── docker-compose.yml        # the whole stack (includes each service's compose file)
 ├── Caddyfile                 # routing: /, /api, /agents
 ├── example.env               # every setting, documented
-├── backend/                  # PostgreSQL and the numbered schema files
-│   └── schema/
-├── journey-app/              # Spring Boot API
+├── backend/                  # PostgreSQL
+├── journey-app/              # Spring Boot API (+ db/migration: the schema, run by Flyway)
 ├── agent-services/           # FastAPI document importers
 ├── frontend/journey-frontend # React app (+ Dockerfile, nginx.conf)
 └── dev/                      # helper scripts and local tools
@@ -161,11 +160,13 @@ JourneyAPP/
 ## Running it
 
 ```bash
-cp example.env .env            # fill in the database, JWT secret, mail, and tunnel settings
+cp example.env .env            # fill in the database, JWT secret, admin password, mail, and tunnel settings
 docker compose up -d --build   # starts everything
 ```
 
-On a fresh database volume, Postgres runs every file in `backend/schema/` automatically. On an existing database, run any new schema files with `psql` before starting a new API version. Each service can also be started on its own from its folder, with that folder's `.env`.
+The API creates and updates the database itself: when it starts, Flyway runs every migration in `journey-app/src/main/resources/db/migration` that this database has not run yet, once, in order. To change the schema, add a new `V<next>__what_changed.sql` file; never edit one that has already run.
+
+On the first start, the API also creates the head admin (username `ADMIN_USERNAME`, default `admin`) with the password in `ADMIN_PASSWORD`, and refuses to start without one. After that, `ADMIN_PASSWORD` is ignored and can be removed from `.env`. Each service can also be started on its own from its folder, with that folder's `.env`.
 
 ---
 
@@ -180,7 +181,7 @@ Journey runs on one host today, but it was split into services so each part can 
 - **Make the proxy configurable.** The Caddyfile points at Docker service names (`api-layer`, `journey-agents`, `frontend`). Reading those addresses from environment variables lets Caddy forward to other hosts, or balance across several API instances, without editing the file.
 - **Move stored images to shared storage.** Imported rule images are written by the agent service and served by the API from the same folder. Moving them to object storage (S3-compatible, such as Cloudflare R2 or MinIO) lets those two services run anywhere, and lets the API serve images from any instance.
 - **Keep import jobs outside the agent service.** Import jobs are tracked in the agent service's memory, so it runs as a single instance. Storing jobs in Redis or Postgres would allow several workers, and imports would survive a restart.
-- **Secure the data services for the network.** Once Postgres and Redis are on their own hosts, they need a private network, passwords (Redis has none yet), and TLS.
+- **Secure the data services for the network.** Once Postgres and Redis are on their own hosts, they need a private network and TLS (both already require a password).
 - **Keep one domain for the app.** The browser should keep talking to a single domain (sign-in uses a strict same-site cookie), so Caddy stays the one entry point while the services behind it spread out.
 
 None of this changes how the app works for players; it only changes where each piece runs.

@@ -47,7 +47,7 @@ public class CharacterTrait {
     @Column(name = "notes", nullable = false, columnDefinition = "TEXT")
     private String notes = "";
 
-    /** Uses spent since the last rest (see 13-character_play.sql). */
+    /** Uses spent since the last rest (see V15__character_play.sql). */
     @Column(name = "uses_spent", nullable = false)
     private Integer usesSpent = 0;
 
