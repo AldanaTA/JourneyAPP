@@ -1,0 +1,20 @@
+# Lint settings for the agent service (CI runs `ruff check .` from this folder).
+target-version = "py312"
+line-length = 120
+# The app runs with app/ as its root, so agents, helpers, and routers are this project's own packages.
+src = ["app"]
+
+[lint]
+# E/W: pycodestyle errors, F: pyflakes (unused or undefined names), B: bugbear (likely bugs), I: import order,
+# UP: newer Python syntax.
+select = ["E4", "E7", "E9", "F", "B", "I", "UP"]
+ignore = [
+    "B008",   # FastAPI is meant to be used with File(...) and Depends(...) as parameter defaults.
+    "UP042",  # (str, Enum) -> StrEnum changes how the values format; these enums mirror Postgres enums.
+    "UP047",  # PEP 695 type parameters: style only.
+]
+
+[lint.per-file-ignores]
+# Modules other files import names through (e.g. normalize_database_url from trait_importer): ruff cannot see
+# those uses, so it must not delete "unused" imports here.
+"app/agents/*.py" = ["F401"]

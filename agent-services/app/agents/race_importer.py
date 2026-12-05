@@ -52,7 +52,7 @@ __all__ = [
 
 
 # ----------------------------
-# Race size (mirrors the Postgres `size` enum in backend/schema/07-races.sql)
+# Race size (mirrors the Postgres `size` enum in V1__damage_types.sql)
 # ----------------------------
 
 RaceSize = Literal["T", "S", "M", "L", "H", "C"]

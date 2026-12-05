@@ -7,7 +7,6 @@ ROOT_DIR="$(cd .. && pwd)"
 source "${ROOT_DIR}/dev/common.sh"
 
 ENV_FILE="./.env"
-SCHEMA_DIR="./schema"
 
 ensure_docker_ready
 require_file "./docker-compose.yml"
@@ -38,23 +37,4 @@ docker exec "${DB_CONTAINER}" pg_isready -U "${POSTGRES_USER}" -d "${POSTGRES_DB
   exit 1
 }
 
-if [[ ! -d "${SCHEMA_DIR}" ]]; then
-  echo "[backend] No schema directory found at ${SCHEMA_DIR}. Skipping SQL apply."
-  exit 0
-fi
-
-shopt -s nullglob
-SQL_FILES=("${SCHEMA_DIR}"/*.sql)
-
-if (( ${#SQL_FILES[@]} == 0 )); then
-  echo "[backend] No .sql files found in ${SCHEMA_DIR}. Done."
-  exit 0
-fi
-
-echo "[backend] Applying schema SQL files (lexical order):"
-for f in "${SQL_FILES[@]}"; do
-  echo "[backend] -> $(basename "$f")"
-  docker exec -i "${DB_CONTAINER}" psql -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" < "$f"
-done
-
-echo "[backend] Done."
+echo "[backend] Done. The API creates and updates the tables (Flyway) when it starts."

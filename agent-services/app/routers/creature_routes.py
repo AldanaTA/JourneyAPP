@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel
-
-from pathlib import Path
 
 from agents.creature_importer import (
     AgentCreatureImportResult,
@@ -24,7 +23,6 @@ from helpers.upload_helpers import (
     save_upload_to_temp_file,
     validate_upload,
 )
-
 
 router = APIRouter(
     prefix="/api/creatures",

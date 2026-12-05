@@ -40,7 +40,7 @@ import jakarta.persistence.EntityManager;
 
 /**
  * Campaigns: creating and running them, the join link, members, allowed sources, and campaign versions of
- * characters. A campaign is a content source of kind 'campaign' (see 12-campaigns.sql); its members are the
+ * characters. A campaign is a content source of kind 'campaign' (see V14__campaigns.sql); its members are the
  * source's members: owner, editor (co-storyteller), viewer (player).
  *
  * <p>Campaigns a user is not a member of answer 404, so ids and codes reveal nothing.</p>

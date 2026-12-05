@@ -29,7 +29,7 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 public class SecurityConfig {
 
-    /** BCrypt cost used for new password hashes (matches the seeded admin hash). */
+    /** BCrypt cost used for new password hashes. */
     private static final int BCRYPT_STRENGTH = 12;
 
     /** Official content that signed-in users may read and only admins may change. */

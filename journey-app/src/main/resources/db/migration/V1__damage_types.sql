@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -112,4 +111,3 @@ BEGIN
     END IF;
 END $$;
 
-COMMIT;

@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -625,4 +624,3 @@ SELECT
 FROM character_skills cs
 JOIN skills s ON s.id = cs.skill_id;
 
-COMMIT;

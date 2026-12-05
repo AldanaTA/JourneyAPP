@@ -26,7 +26,6 @@ from openai import OpenAI
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from agents.trait_importer import (
-    AgentTraitImportResult,
     InvalidTrait,
     TraitBlock,
     TraitRow,
@@ -51,7 +50,7 @@ __all__ = [
 
 
 # ----------------------------
-# Job categories (mirrors the seed rows in backend/schema/04-jobs.sql)
+# Job categories (mirrors the seed rows in V5__jobs.sql)
 # ----------------------------
 
 class JobCategory(str, Enum):

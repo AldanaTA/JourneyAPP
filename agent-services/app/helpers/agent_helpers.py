@@ -7,15 +7,14 @@ other agents, such as file text extraction and character-count batching.
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
-import re
-from pathlib import Path
-from typing import Any, Callable, Sequence, TypeVar, cast
-
 import math
 import os
+import re
+from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+from typing import Any, TypeVar, cast
 
 T = TypeVar("T")
 R = TypeVar("R")

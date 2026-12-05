@@ -21,7 +21,9 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-postgres}
       AGENT_SERVICE_URL: ${AGENT_SERVICE_URL:-http://localhost:8800}
       REDIS_HOST: ${REDIS_HOST:-redis}
-      REDIS_PORT: ${REDIS_PORT:-6379}
+      # Inside Docker, always the container port (REDIS_PORT is only the port published on this machine).
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
       ASSET_STORAGE_DIR: /data/assets
       # Email goes to the Mailpit test server below unless .env names a real SMTP server.
       MAIL_HOST: ${MAIL_HOST:-mailpit}
@@ -35,6 +37,9 @@ services:
       SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
       LOG_LEVEL_JOURNEY: ${LOG_LEVEL_JOURNEY:-INFO}
       JWT_SECRET: ${JWT_SECRET:-}
+      # Only needed on first start (creates the head admin) or to replace its old default password.
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       # Read the client IP from X-Forwarded-For when the request comes through a proxy on a private
@@ -65,11 +70,16 @@ services:
       options:
         max-size: "10m"
         max-file: "5"
+    # Only reachable from this machine (an API run from the IDE); containers use redis:6379 on the Docker network.
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     volumes:
       - redis-data:/data
-    command: ["redis-server", "--appendonly", "yes"]
+    # Every client must send REDIS_PASSWORD (AUTH) before any command.
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env (e.g. openssl rand -hex 32)}"]
+    environment:
+      # redis-cli (the healthcheck) reads the password from here, so it is not on the command line.
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s

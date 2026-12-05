@@ -1,7 +1,7 @@
 """
 rules_importer.py
 
-Import parser for the Journey rules tables (backend/schema/08-rules.sql): `rule_chapters`,
+Import parser for the Journey rules tables (V10__rules.sql): `rule_chapters`,
 `rule_sections`, `rule_section_entities`, `rule_section_assets`, `assets`, and `book_chapters`.
 
 No AI model is used. Each numbered chapter document (.docx) is walked in reading order:
@@ -26,7 +26,6 @@ revision ("Imported from <file>"), new ones are added, and removed ones are dele
 from __future__ import annotations
 
 import hashlib
-import os
 import re
 import struct
 import uuid

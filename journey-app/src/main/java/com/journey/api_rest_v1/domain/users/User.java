@@ -41,7 +41,7 @@ public class User {
     @Column(name = "is_admin", nullable = false)
     private boolean admin;
 
-    /** The head admin (the seeded "admin" account) alone can grant and remove admin rights (14-head_admin.sql). */
+    /** The head admin (created at first start, see HeadAdminInitializer) alone can grant and remove admin rights. */
     @Column(name = "is_head_admin", nullable = false)
     private boolean headAdmin;
 
@@ -49,7 +49,7 @@ public class User {
     @Column(name = "disabled_at")
     private OffsetDateTime disabledAt;
 
-    /** Why an admin blocked the account (15-accounts_feedback.sql); cleared on unblock. */
+    /** Why an admin blocked the account (V17__accounts_feedback.sql); cleared on unblock. */
     @Column(name = "blocked_reason", columnDefinition = "TEXT")
     private String blockedReason;
 
@@ -106,6 +106,11 @@ public class User {
 
     public boolean isHeadAdmin() {
         return headAdmin;
+    }
+
+    /** Only HeadAdminInitializer sets this; there is at most one head admin (unique index in V16__head_admin.sql). */
+    public void setHeadAdmin(boolean headAdmin) {
+        this.headAdmin = headAdmin;
     }
 
     public boolean isAdmin() {

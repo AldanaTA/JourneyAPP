@@ -19,7 +19,7 @@ import logging
 import os
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -27,7 +27,6 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 
 from helpers.auth_helpers import AuthenticatedUser, require_admin
 from helpers.upload_helpers import MAX_UPLOAD_BYTES, MAX_UPLOAD_MB
-
 
 log = logging.getLogger("journey.agents.import_jobs")
 
@@ -96,7 +95,7 @@ _jobs: dict[str, ImportJob] = {}
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _prune() -> None:

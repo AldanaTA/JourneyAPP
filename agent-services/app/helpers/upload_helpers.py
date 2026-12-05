@@ -9,7 +9,6 @@ from pathlib import Path
 
 from fastapi import HTTPException, UploadFile
 
-
 ALLOWED_EXTENSIONS = {".txt", ".docx", ".pdf"}
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "25"))
 MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
@@ -90,7 +89,7 @@ def check_source_exists(source_id: str, database_url: str) -> None:
         raise HTTPException(
             status_code=500,
             detail=f"Database error: {e}",
-        )
+        ) from e
     finally:
         if cursor:
             cursor.close()

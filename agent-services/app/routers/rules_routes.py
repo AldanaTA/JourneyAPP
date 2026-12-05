@@ -24,7 +24,6 @@ from helpers.upload_helpers import (
     save_upload_to_temp_file,
 )
 
-
 router = APIRouter(
     prefix="/api/rules",
     tags=["Rules"],
@@ -161,6 +160,7 @@ def import_rules_chapter(
     number, title, chapter_key = parsed
 
     import psycopg
+
     from agents.trait_importer import normalize_database_url
 
     with psycopg.connect(normalize_database_url(database_url)) as conn:
