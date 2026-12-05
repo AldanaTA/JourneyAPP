@@ -116,31 +116,61 @@ ssh-keyscan -t ed25519 localhost 2>/dev/null
 # localhost ssh-ed25519 AAAAC3Nz...
 ```
 
-Replace `localhost` with the SSH hostname from step 2.1. That line is the `DEPLOY_KNOWN_HOSTS` secret, e.g.
+Replace `localhost` with the SSH hostname from step 2.1 (e.g. `ssh-deploy.example.com`). That line is the `DEPLOY_KNOWN_HOSTS` secret, e.g.
 `ssh-deploy.example.com ssh-ed25519 AAAAC3Nz...`.
 
 ### 2. Cloudflare (Zero Trust dashboard)
 
-**2.1 An SSH hostname on the tunnel.** Networks > Tunnels > your tunnel > Public hostnames > Add:
+Cloudflare renames dashboard pages from time to time. The names below match Cloudflare's docs as of
+December 2026. If a label differs, look for the same idea nearby.
+
+**2.1 A route for SSH on the tunnel.** Networking > Tunnels > select your tunnel > **Routes** tab >
+**Add route** > **Published application**. (This replaced the old "Public hostnames" list. Your site's route to
+`http://caddy:80` is listed here too.)
 
 | Field | Value |
 | --- | --- |
-| Subdomain / domain | e.g. `ssh-deploy` . `<your domain>` |
-| Service type | `SSH` |
-| URL | `host.docker.internal:22` |
+| Subdomain | e.g. `ssh-deploy` |
+| Domain | your domain |
+| Path | leave empty |
+| Service URL | `ssh://host.docker.internal:22` |
 
-`cloudflared` runs in a container, where `localhost` is the container itself. `host.docker.internal` is the
-server, set up by `extra_hosts` in `docker-compose.yml`. Redeploy once (or `docker compose up -d cloudflared`)
-after pulling that change.
+There is no separate service type: the `ssh://` at the start of the URL is what makes it SSH (your site's route
+uses `http://` the same way). Save the route (the button is **Save** or **Add route**).
 
-**2.2 A service token.** Access > Service credentials > Service Tokens > Create, name it `github-deploy`.
-Copy the **Client ID** and **Client Secret** right away: the secret is shown only once. Pick a long duration and
-note when it expires; deploys stop working when it does.
+Cloudflare's SSH guide says `localhost:22` here, but
+that assumes `cloudflared` is installed directly on the server. Yours runs in a container, where `localhost` is
+the container itself. `host.docker.internal` is the server, made available by `extra_hosts` in
+`docker-compose.yml`. The first deploy of this version recreates `cloudflared` with that setting.
 
-**2.3 Protect the hostname.** Access > Applications > Add > Self-hosted:
+> Do this route **after** step 2.3 if you can, or at least right before it. Until the Access application in 2.3
+> exists, anyone who finds the hostname reaches your server's SSH login (they would still need a key).
 
-- Application domain: the hostname from 2.1.
-- Policy: action **Service Auth**, include **Service Token** `github-deploy`.
+**2.2 A service token.** Access controls > Service credentials > **Service Tokens** > **Create Service
+Token**. Name it `github-deploy`, choose a **Service Token Duration** (e.g. 1 year, and note when it expires;
+deploys stop working when it does), then **Generate token**. Copy the **Client ID** and **Client Secret** right
+away. Cloudflare shows the secret only on the page right after **Generate token** (it may be hidden behind a reveal
+or copy button, or shown as the `CF-Access-Client-Secret:` header; new secrets start with `cfast_`). The token's
+own page (the one with "Last seen") shows only the Client ID.
+
+> **The secret screen may not appear at all.** Creating the token can go straight to the token's page with no
+> secret shown. That is not an error, and a token nobody has the secret for is harmless. Get a secret by
+> **rotating** the token on its page (the new secret is shown once; the Client ID and the policy in 2.3 stay the
+> same), or by deleting it and creating it again (then select the new token in the policy from 2.3).
+
+This is a different credential from the tunnel token in your `.env`. The tunnel token lets your server's
+`cloudflared` hold the tunnel open. The service token lets GitHub through the Access check in 2.3.
+
+**2.3 Protect the hostname.** Access controls > **Applications** > **Create new application** >
+**Self-hosted and private** > **Add public hostname**:
+
+- Domain: the subdomain and domain from 2.1 (e.g. `ssh-deploy` + `<your domain>`).
+- Access policies: **create a new policy**:
+  - Policy name: e.g. `GitHub deploy`
+  - Action: **Service Auth**. This matters: with any other action, Access asks for a person's login, which a
+    GitHub job cannot do.
+  - Include: the service token selector (**Service Token**), choosing `github-deploy`.
+- Save with **Create**.
 
 Now only a connection carrying that token gets through. Everyone else is stopped at Cloudflare and never reaches
 your server.

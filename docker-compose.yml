@@ -37,7 +37,8 @@ services:
       - frontend
 
   # Cloudflare Tunnel: an outbound connection to Cloudflare, so no ports are opened on the router.
-  # In the Cloudflare dashboard, point the tunnel's public hostname at http://caddy:80.
+  # In the Cloudflare dashboard (Networking > Tunnels > your tunnel > Routes), add a published application route
+  # from your domain to http://caddy:80.
   cloudflared:
     image: cloudflare/cloudflared:latest
     container_name: cloudflared
@@ -50,7 +51,7 @@ services:
         max-size: "10m"
         max-file: "5"
     environment:
-      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Set TUNNEL_TOKEN in .env (Cloudflare Zero Trust > Networks > Tunnels)}
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Set TUNNEL_TOKEN in .env (Cloudflare Zero Trust > Networking > Tunnels)}
       TUNNEL_TRANSPORT_PROTOCOL: http2
     # Lets the tunnel reach this server's own SSH (ssh://host.docker.internal:22), which deploys use; see
     # deploy/README.md. Inside a container, "localhost" would be the container itself.
