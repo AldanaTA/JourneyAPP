@@ -90,7 +90,10 @@ export default function PlayView() {
                 w.minimized ? "self-start" : "h-[min(78dvh,720px)]",
               )}
             >
-              <header className="flex items-center gap-1 border-b border-slate-200 bg-surface px-2 py-1.5">
+              {/* Tool names show only when this window (not the screen) is wide enough, and the tool icons give way
+                  before the minimize and close buttons do, so those are never pushed out of the window. */}
+              <header className="@container flex items-center gap-1 border-b border-slate-200 bg-surface px-2 py-1.5">
+                <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
                 {TOOLS.map(({ id, label, icon: Icon }) => (
                   <button
                     key={id}
@@ -99,30 +102,31 @@ export default function PlayView() {
                     aria-pressed={w.tool === id}
                     title={label}
                     className={cn(
-                      "relative flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition",
+                      "relative flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition",
                       w.tool === id ? "bg-violet-100 text-violet-800" : "text-slate-500 hover:bg-slate-100 hover:text-slate-800",
                     )}
                   >
                     <Icon size={15} />
-                    <span className="hidden sm:inline">{label}</span>
+                    <span className="hidden @[440px]:inline">{label}</span>
                     {id === "chat" && unread > 0 && (w.tool !== "chat" || w.minimized) && (
                       <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-red-500" aria-label={`${unread} unread`} />
                     )}
                   </button>
                 ))}
+                </div>
                 {w.minimized && (
-                  <span className="ml-1 truncate text-xs font-medium text-slate-500">{TOOLS.find((t) => t.id === w.tool)?.label}</span>
+                  <span className="ml-1 min-w-0 truncate text-xs font-medium text-slate-500">{TOOLS.find((t) => t.id === w.tool)?.label}</span>
                 )}
                 <button
                   type="button"
                   onClick={() => toggleMinimized(w.id)}
                   aria-label={w.minimized ? "Restore window" : "Minimize window"}
                   title={w.minimized ? "Restore" : "Minimize"}
-                  className="ml-auto rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  className="ml-auto shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                 >
                   {w.minimized ? <Maximize2 size={15} /> : <Minus size={16} />}
                 </button>
-                <button type="button" onClick={() => close(w.id)} aria-label="Close window" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+                <button type="button" onClick={() => close(w.id)} aria-label="Close window" title="Close" className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
                   <X size={16} />
                 </button>
               </header>
