@@ -465,6 +465,15 @@ export function draftFromServer(c: CharacterDto, inv: CharacterInventoryDto, pre
     ...inv.slots.map((s) => s.item)]
     .filter((item): item is CharacterItemDto => item !== null)
     .map(itemFrom);
+  const slots = inv.slots.map((s) => ({ key: s.id, label: s.label, groupName: s.groupName, notes: s.notes, sortOrder: s.sortOrder }));
+  const attunementSlots = inv.attunementSlots.map((s) => ({
+    key: s.id,
+    label: s.label,
+    groupName: s.groupName,
+    notes: s.notes,
+    sortOrder: s.sortOrder,
+  }));
+  if (previous) keepKeys(previous.inventory, slots, attunementSlots, items);
 
   return {
     id: c.id,
@@ -540,17 +549,38 @@ export function draftFromServer(c: CharacterDto, inv: CharacterInventoryDto, pre
       attunementLimit: inv.baseAttunementLimit,
       stackLimitMultiplier: inv.stackLimitMultiplier,
       notes: inv.notes,
-      slots: inv.slots.map((s) => ({ key: s.id, label: s.label, groupName: s.groupName, notes: s.notes, sortOrder: s.sortOrder })),
-      attunementSlots: inv.attunementSlots.map((s) => ({
-        key: s.id,
-        label: s.label,
-        groupName: s.groupName,
-        notes: s.notes,
-        sortOrder: s.sortOrder,
-      })),
+      slots,
+      attunementSlots,
       items,
     },
   };
+}
+
+/**
+ * Gives the slots and items of a just-saved character the keys they had in the draft that was saved.
+ *
+ * Every save replaces the inventory's rows, so the server answers with new ids. If the draft took them, anything
+ * still holding an old key would point at nothing: an item picked for a slot while an autosave finished went into
+ * a slot that no longer existed, and every later save was refused. The server keeps the order it was sent (each
+ * row's sort order is its position in the save), so position matches each row to its old key. If the counts
+ * differ, the server's ids are kept.
+ */
+function keepKeys(previous: DraftInventory, slots: DraftSlot[], attunementSlots: DraftSlot[], items: DraftItem[]) {
+  const slotKeys = new Map<string, string>();
+  const rekey = (rows: { key: string; sortOrder: number }[], old: { key: string }[], map?: Map<string, string>) => {
+    if (rows.length !== old.length || rows.some((row) => !old[row.sortOrder])) return;
+    for (const row of rows) {
+      const key = old[row.sortOrder].key;
+      map?.set(row.key, key);
+      row.key = key;
+    }
+  };
+  rekey(slots, previous.slots, slotKeys);
+  rekey(attunementSlots, previous.attunementSlots);
+  rekey(items, previous.items);
+  for (const item of items) {
+    if (item.slotKey) item.slotKey = slotKeys.get(item.slotKey) ?? item.slotKey;
+  }
 }
 
 // ----------------------------
