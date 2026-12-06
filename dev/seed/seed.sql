@@ -1017,6 +1017,33 @@ BEGIN
         E'Beneath the fen lies a library that sank in a single night. Its eels still guard the shelves.\n\n{{creature:Archive Eel}}\n\n{{item:Pearl of the Deep}}');
 END $$;
 
+-- A long chapter (generated text), so the rules reader has many pages: main headings with sub-headings, one very long
+-- section that runs over several pages, a table, and a run of compendium cards.
+DO $$
+DECLARE ch UUID; h1 UUID; h2 UUID; i INT;
+    filler CONSTANT TEXT := 'The storyteller describes the situation, the players say what their characters do, and the dice '
+        'decide what happens when the outcome is uncertain. Keep the game moving: when a rule is unclear, make a ruling '
+        'at the table and look it up after the session.';
+BEGIN
+    ch := pg_temp.add_chapter('Journey 100', 'Conditions and Hazards', 4, 'A long reference chapter: conditions, travel, and dangers.');
+    h1 := pg_temp.add_section(ch, NULL, 'Conditions and Hazards', 1,
+        E'This chapter collects the conditions a creature can suffer and the hazards of the road. It is long on purpose: read it a page at a time.');
+    FOR i IN 1..8 LOOP
+        h2 := pg_temp.add_section(ch, h1, (ARRAY['Blinded', 'Silenced', 'Dazed', 'Poisoned', 'Burning', 'Frozen', 'Exhausted', 'Frightened'])[i], 2,
+            format(E'A creature that is %s suffers the effects below until the condition ends.\n\n%s\n\n%s\n\n- It rolls at a penalty of %s on affected skills.\n- The condition ends after %s rounds, or when healed.',
+                   lower((ARRAY['Blinded', 'Silenced', 'Dazed', 'Poisoned', 'Burning', 'Frozen', 'Exhausted', 'Frightened'])[i]),
+                   filler, filler, i * 5, i + 1));
+        PERFORM pg_temp.add_section(ch, h2, format('Ending %s early', (ARRAY['Blinded', 'Silenced', 'Dazed', 'Poisoned', 'Burning', 'Frozen', 'Exhausted', 'Frightened'])[i]), 3,
+            filler || E'\n\n' || filler);
+    END LOOP;
+    PERFORM pg_temp.add_section(ch, h1, 'Travel', 2,
+        (SELECT string_agg(format('**Day %s.** %s', d, filler), E'\n\n' ORDER BY d) FROM generate_series(1, 24) d));
+    PERFORM pg_temp.add_section(ch, h1, 'Hazard Table', 2,
+        E'Roll 1d6 when the party camps in the wild.\n\n| Roll | Hazard |\n| --- | --- |\n| 1 | A storm: no rest tonight |\n| 2 | Wolves circle the camp |\n| 3 | A sickly well: Poisoned on a failed Body roll |\n| 4 | Quiet night |\n| 5 | A lost traveller asks to share the fire |\n| 6 | Tracks of something huge |');
+    PERFORM pg_temp.add_section(ch, h1, 'Things on the Road', 2,
+        E'What the party might meet between towns.\n\n{{creature:Dire Wolf}}\n\n{{creature:Goblin Scrapper}}\n\n{{power:Mending Light}}\n\n{{item:Iron Long Sword}}\n\n{{trait:Quick Reflexes}}');
+END $$;
+
 -- ============================================================================================================
 -- Characters (originals, outside any campaign)
 -- ============================================================================================================
