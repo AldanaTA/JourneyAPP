@@ -1,0 +1,32 @@
+/* The play view's window grid (react-grid-layout), in the app's colors. */
+
+/* Where a window will land while it is moved or resized. */
+.play-grid .react-grid-item.react-grid-placeholder {
+  background: var(--color-violet-500);
+  opacity: 0.15;
+  border-radius: 1rem;
+}
+
+/* No text selected while dragging a title bar. */
+.play-grid .play-window-handle {
+  user-select: none;
+  touch-action: none;
+}
+
+/* Resize handles: shown on hover with a mouse, always on touch screens (no hover there). */
+.play-grid .react-grid-item > .react-resizable-handle {
+  z-index: 1;
+}
+.play-grid .react-grid-item > .react-resizable-handle::after {
+  border-color: var(--color-slate-400);
+}
+@media (hover: none) {
+  .play-grid .react-grid-item > .react-resizable-handle {
+    opacity: 1;
+    width: 28px;
+    height: 28px;
+  }
+  .play-grid .react-grid-item > .react-resizable-handle.react-resizable-handle-s {
+    margin-left: -14px;
+  }
+}
