@@ -1,26 +1,13 @@
 import { useState } from "react";
-import { Eye, PencilLine, Pin, PinOff, Search, Trash2 } from "lucide-react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { Pin, PinOff, Search, Trash2 } from "lucide-react";
+import { Markdown } from "@/components/markdown/Markdown";
+import { plainText } from "@/components/markdown/markdownText";
+import { RichTextEditor } from "@/components/markdown/RichTextEditor";
 import { cn } from "@/lib/utils";
 import type { DraftNote } from "../draft";
 import { draftNote } from "../draft";
 import { useDraft, useReadOnly, useUpdate } from "../hooks";
 import { ConfirmDialog, EmptyNote, Fab, inputClass, Modal, Panel, PrimaryButton } from "../ui";
-
-const markdownClass =
-  "space-y-2 text-sm text-slate-800 [&_a]:text-violet-700 [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-slate-300 " +
-  "[&_blockquote]:pl-3 [&_blockquote]:text-slate-600 [&_code]:rounded [&_code]:bg-slate-100 [&_code]:px-1 [&_h1]:text-lg " +
-  "[&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 " +
-  "[&_table]:text-xs [&_td]:border [&_td]:px-2 [&_th]:border [&_th]:px-2 [&_ul]:list-disc [&_ul]:pl-5";
-
-function Markdown({ body }: { body: string }) {
-  return (
-    <div className={markdownClass}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{body}</ReactMarkdown>
-    </div>
-  );
-}
 
 function formatDate(iso: string | null): string | null {
   if (!iso) return null;
@@ -74,7 +61,7 @@ export default function NotesTab() {
                   <span className={cn("truncate font-semibold", n.title.trim() ? "text-slate-900" : "text-slate-400")}>{n.title.trim() || "Untitled"}</span>
                   {formatDate(n.updatedAt) && <span className="ml-auto shrink-0 text-xs text-slate-400">{formatDate(n.updatedAt)}</span>}
                 </span>
-                {n.body.trim() && <span className="mt-0.5 line-clamp-2 block whitespace-pre-line text-sm text-slate-500">{n.body.trim()}</span>}
+                {plainText(n.body) && <span className="mt-0.5 line-clamp-2 block whitespace-pre-line text-sm text-slate-500">{plainText(n.body)}</span>}
               </button>
             ))}
           </div>
@@ -97,7 +84,6 @@ function NoteModal({ noteKey, onClose }: { noteKey: string; onClose: () => void 
   const readOnly = useReadOnly();
   const update = useUpdate();
   const note = d.notebook.find((n) => n.key === noteKey);
-  const [mode, setMode] = useState<"write" | "read">(() => (readOnly || note?.body.trim() ? "read" : "write"));
   const [confirm, setConfirm] = useState(false);
   if (!note) return null;
 
@@ -126,17 +112,6 @@ function NoteModal({ noteKey, onClose }: { noteKey: string; onClose: () => void 
       />
     );
   }
-
-  const tab = (value: "write" | "read", label: string, Icon: typeof Eye) => (
-    <button
-      type="button"
-      onClick={() => setMode(value)}
-      aria-pressed={mode === value}
-      className={cn("flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold", mode === value ? "bg-violet-100 text-violet-800" : "text-slate-500 hover:bg-slate-100")}
-    >
-      <Icon size={14} /> {label}
-    </button>
-  );
 
   return (
     <Modal
@@ -179,23 +154,13 @@ function NoteModal({ noteKey, onClose }: { noteKey: string; onClose: () => void 
               {note.pinned ? <PinOff size={16} /> : <Pin size={16} />}
             </button>
           </div>
-          <div className="flex gap-1">
-            {tab("write", "Write", PencilLine)}
-            {tab("read", "Preview", Eye)}
-          </div>
-          {mode === "write" ? (
-            <textarea
-              value={note.body}
-              onChange={(e) => change((n) => void (n.body = e.target.value))}
-              placeholder={"Write anything. Markdown works: # Heading, **bold**, - lists, [links](https://…)"}
-              aria-label="Note"
-              className={cn(inputClass, "min-h-48 flex-1 resize-none font-mono text-sm sm:text-sm")}
-            />
-          ) : note.body.trim() ? (
-            <Markdown body={note.body} />
-          ) : (
-            <p className="text-sm text-slate-500">Nothing to preview yet.</p>
-          )}
+          <RichTextEditor
+            value={note.body}
+            onChange={(body) => change((n) => void (n.body = body))}
+            label="Note"
+            placeholder="Write anything: people, places, clues, plans."
+            fill
+          />
         </div>
       )}
     </Modal>

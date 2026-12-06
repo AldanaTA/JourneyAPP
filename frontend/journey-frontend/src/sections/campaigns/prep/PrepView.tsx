@@ -5,6 +5,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { campaignRulesScope } from "@/apis/ruleWritingApi";
 import { useCampaign } from "../campaignStore";
+import { useCampaignSourceIds } from "../useCampaignSourceIds";
 import type { ContentTabKind } from "./contentKinds";
 
 const SettingsTab = lazy(() => import("./SettingsTab"));
@@ -32,6 +33,7 @@ const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
 export default function PrepView() {
   const campaign = useCampaign();
   const [tab, setTab] = useState<TabId>("settings");
+  const linkSourceIds = useCampaignSourceIds();
 
   let content;
   if (tab === "settings") content = <SettingsTab />;
@@ -42,6 +44,7 @@ export default function PrepView() {
         scope={campaignRulesScope(campaign.id, campaign.name)}
         eyebrow="Campaign content"
         intro="House rules and setting books for this campaign. Players read them in the library reader."
+        linkSourceIds={linkSourceIds ?? [campaign.id]}
       />
     );
   else if (tab === "sheets") content = <SheetsTab />;

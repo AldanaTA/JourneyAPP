@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { filterContent } from "@/apis/campaignApi";
 import type { ContentKind } from "@/apis/campaignApi";
-import { getContentSources } from "@/apis/characterApi";
 import { searchRules } from "@/apis/rulesApi";
 import type { Creature } from "@/models/Creature";
 import type { Item } from "@/models/Item";
@@ -13,7 +12,7 @@ import type { RuleSearchResult } from "@/models/Rules";
 import type { Trait } from "@/models/Trait";
 import { cn } from "@/lib/utils";
 import { inputClass } from "../../characters/editor/ui";
-import { useCampaign } from "../campaignStore";
+import { useCampaignSourceIds } from "../useCampaignSourceIds";
 import { KINDS } from "../prep/contentKinds";
 import type { ContentTabKind } from "../prep/contentKinds";
 
@@ -41,13 +40,7 @@ const SCOPES: { value: Scope; label: string }[] = [
  * Tap a result for the full entry.
  */
 export default function SearchTool() {
-  const campaign = useCampaign();
-  const [sourceIds, setSourceIds] = useState<string[] | null>(null);
-  useEffect(() => {
-    getContentSources()
-      .then((all) => setSourceIds([campaign.id, ...all.filter((s) => s.kind === "core").map((s) => s.id), ...campaign.allowedSources.map((s) => s.id)]))
-      .catch(() => setSourceIds([campaign.id]));
-  }, [campaign.id, campaign.allowedSources]);
+  const sourceIds = useCampaignSourceIds();
   return <CompendiumSearch sourceIds={sourceIds} hint="Search this campaign's content, its books, and the core rules." />;
 }
 

@@ -153,7 +153,8 @@
 @media (hover: none) and (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select,
-  textarea {
+  textarea,
+  [contenteditable="true"] {
     /* At least 16px, and bigger with a larger text size (Settings). */
     font-size: max(16px, 1rem) !important;
   }
