@@ -55,14 +55,16 @@ public class SourceRulesService {
     private final RuleService rules;
     private final CurrentUser currentUser;
     private final CacheManager cacheManager;
+    private final ContentAccess contentAccess;
 
     public SourceRulesService(NamedParameterJdbcTemplate jdbc, CampaignService campaigns, RuleService rules,
-            CurrentUser currentUser, CacheManager cacheManager) {
+            CurrentUser currentUser, CacheManager cacheManager, ContentAccess contentAccess) {
         this.jdbc = jdbc;
         this.campaigns = campaigns;
         this.rules = rules;
         this.currentUser = currentUser;
         this.cacheManager = cacheManager;
+        this.contentAccess = contentAccess;
     }
 
     // ----------------------------
@@ -317,9 +319,16 @@ public class SourceRulesService {
     // Helpers
     // ----------------------------
 
-    /** 404 unless the caller may read this source's rules: a campaign's members, or anyone for official sources. */
+    /**
+     * 404 unless the caller may read this source's rules: a campaign's members; for official sources, anyone when the
+     * source is public, otherwise its readers (the owners of a paid book).
+     */
     private void requireReader(UUID sourceId) {
-        if (isCampaign(sourceId)) campaigns.requireMember(sourceId);
+        if (isCampaign(sourceId)) {
+            campaigns.requireMember(sourceId);
+        } else if (contentAccess.hiddenSources(ContentAccess.Kind.CHAPTER).contains(sourceId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Content source not found");
+        }
     }
 
     /** A campaign's storytellers, or admins for official sources (Core, Calthora, ...). */

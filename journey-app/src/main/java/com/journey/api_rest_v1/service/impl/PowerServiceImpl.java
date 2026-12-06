@@ -199,8 +199,8 @@ public class PowerServiceImpl implements PowerService {
     @Cacheable(cacheNames = "powersAll", key = "#page + ':' + #size + ':' + #sortBy + ':' + #sortDir")
     public Page<PowerResponseDto> getAllPowers(int page, int size, String sortBy, String sortDir) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.fromString(sortDir), sortBy));
-        // Official content only, so this cached list is the same for everyone (campaign content: use the filter).
-        return powerRepository.findAll(SourceSpecifications.<Power>notInSources(contentAccess.campaignSources()), pageable).map(powerMapper::CreateResponse);
+        // Public official content only, so this cached list is the same for everyone (campaign content and paid books: use the filter).
+        return powerRepository.findAll(SourceSpecifications.<Power>notInSources(contentAccess.unlistedSources()), pageable).map(powerMapper::CreateResponse);
     }
 
     /** Returns powers matching any/all of the given categories, sorted by name. */
