@@ -180,8 +180,8 @@ public class JobServiceImpl implements JobService {
     @Cacheable(cacheNames = "jobsAll", key = "#page + ':' + #size + ':' + #sortBy + ':' + #sortDir")
     public Page<JobResponseDto> getAllJobs(int page, int size, String sortBy, String sortDir) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.fromString(sortDir), sortBy));
-        // Official content only, so this cached list is the same for everyone (campaign content: use the filter).
-        return jobRepository.findAll(SourceSpecifications.<Job>notInSources(contentAccess.campaignSources()), pageable).map(jobMapper::CreateResponse);
+        // Public official content only, so this cached list is the same for everyone (campaign content and paid books: use the filter).
+        return jobRepository.findAll(SourceSpecifications.<Job>notInSources(contentAccess.unlistedSources()), pageable).map(jobMapper::CreateResponse);
     }
 
     /** Returns every job category, sorted by name, served from the cache when possible. */

@@ -169,8 +169,8 @@ public class ItemServiceImpl implements ItemService {
     @Cacheable(cacheNames = "itemsAll", key = "#page + ':' + #size + ':' + #sortBy + ':' + #sortDir")
     public Page<ItemResponseDto> getAllItems(int page, int size, String sortBy, String sortDir) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.fromString(sortDir), sortBy));
-        // Official content only, so this cached list is the same for everyone (campaign content: use the filter).
-        return itemRepository.findAll(SourceSpecifications.<Item>notInSources(contentAccess.campaignSources()), pageable).map(itemMapper::CreateResponse);
+        // Public official content only, so this cached list is the same for everyone (campaign content and paid books: use the filter).
+        return itemRepository.findAll(SourceSpecifications.<Item>notInSources(contentAccess.unlistedSources()), pageable).map(itemMapper::CreateResponse);
     }
 
     /** Returns every weapon type, weapon property, and damage type, sorted by name. */

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import type { ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode, TouchEvent } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, ChevronLeft, ChevronRight, ListTree } from "lucide-react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -12,6 +12,9 @@ import { RuleContents } from "./RuleContents";
 import { RuleEntityDetails } from "./RuleEntityCard";
 import { RuleMarkdown } from "./RuleMarkdown";
 import { RuleSearch } from "./RuleSearch";
+import { loadReadingPosition, saveReadingPosition } from "./readingPosition";
+import { MAIN_HEADING_DEPTH, pageOfSlug, paginateChapter } from "./rulePages";
+import type { RulePage } from "./rulePages";
 import { sectionAnchorId } from "./ruleLinks";
 import type { RuleEntitySelection } from "./ruleLinks";
 
@@ -26,9 +29,6 @@ const HEADING_CLASSES: Record<number, string> = {
   5: "text-sm font-bold uppercase tracking-wide text-slate-700",
   6: "text-sm font-semibold text-slate-600",
 };
-
-/** Number of heading levels (from the top level down) listed in the table of contents. */
-const CONTENTS_DEPTH = 2;
 
 /** Loads a value with an async function, re-running when the key changes; aborts stale requests. */
 function useLoad<T>(key: string | null, load: (key: string, signal: AbortSignal) => Promise<T>, attempt: number) {
@@ -51,9 +51,11 @@ function useLoad<T>(key: string | null, load: (key: string, signal: AbortSignal)
 }
 
 /**
- * Reader for one rulebook: table of contents, search, and the current chapter rendered from Markdown with
- * inline compendium cards. Routes: /library/books/:bookId and /library/books/:bookId/chapters/:chapterId,
- * with an optional #section-slug to jump to a heading.
+ * Reader for one rulebook: table of contents, search, and the current chapter one page at a time (see rulePages),
+ * rendered from Markdown with inline compendium cards. Pages turn with Previous / Next, a swipe, or the arrow keys;
+ * past the last page comes the next chapter. Routes: /library/books/:bookId (opens where the reader left off) and
+ * /library/books/:bookId/chapters/:chapterId, with ?page=N (or ?page=last) and an optional #section-slug, which
+ * opens the page the section starts on and jumps to it.
  */
 function RuleBookReader() {
   const { bookId = "", chapterId } = useParams();
@@ -62,6 +64,7 @@ function RuleBookReader() {
   const [attempt, setAttempt] = useState(0);
   const [selection, setSelection] = useState<RuleEntitySelection | null>(null);
   const [contentsOpen, setContentsOpen] = useState(false);
+  const pageRef = useRef<HTMLElement>(null);
 
   const book = useLoad<RuleBook>(bookId, getRuleBook, attempt);
   const chapter = useLoad<RuleChapter>(chapterId ?? null, getRuleChapter, attempt);
@@ -74,26 +77,93 @@ function RuleBookReader() {
     const sections = chapter.data.sections;
     if (sections.length === 0) return [];
     const top = Math.min(...sections.map((section) => section.level));
-    return sections.filter((section) => section.level < top + CONTENTS_DEPTH);
+    return sections.filter((section) => section.level < top + MAIN_HEADING_DEPTH);
   }, [chapter]);
 
-  /** Jumps to the #slug heading once the chapter has rendered, or to the top for a new chapter. */
+  const pages = useMemo(() => (chapter.status === "ready" ? paginateChapter(chapter.data.sections) : []), [chapter]);
+
+  // The page shown: the one a #slug section starts on, else ?page=, else the first.
+  const slug = decodeURIComponent(location.hash.replace(/^#/, ""));
+  const pageParam = new URLSearchParams(location.search).get("page");
+  const slugPage = slug ? pageOfSlug(pages, slug) : null;
+  const requestedPage = pageParam === "last" ? pages.length - 1 : (Number.parseInt(pageParam ?? "1", 10) || 1) - 1;
+  const pageIndex = pages.length === 0 ? 0 : (slugPage ?? Math.min(Math.max(requestedPage, 0), pages.length - 1));
+
+  const chapters = book.status === "ready" ? book.data.chapters : [];
+  const index = chapters.findIndex((entry) => entry.id === chapterId);
+  const previousChapter = index > 0 ? chapters[index - 1] : null;
+  const nextChapter = index >= 0 && index < chapters.length - 1 ? chapters[index + 1] : null;
+
+  /** One page on (1) or back (-1); past either end of the chapter, the next chapter or the previous one's last page. */
+  const turn = useCallback(
+    (direction: 1 | -1) => {
+      if (chapter.status !== "ready") return;
+      const target = pageIndex + direction;
+      if (target >= 0 && target < pages.length) {
+        navigate(`/library/books/${bookId}/chapters/${chapterId}?page=${target + 1}`, { replace: true });
+      } else if (direction > 0 && nextChapter) {
+        navigate(`/library/books/${bookId}/chapters/${nextChapter.id}`);
+      } else if (direction < 0 && previousChapter) {
+        navigate(`/library/books/${bookId}/chapters/${previousChapter.id}?page=last`);
+      }
+    },
+    [chapter.status, pageIndex, pages.length, navigate, bookId, chapterId, nextChapter, previousChapter],
+  );
+
+  /** A #slug jumps to its heading; a new chapter starts at the top; a turned page shows from its top. */
+  const shownChapter = useRef<string | null>(null);
   useEffect(() => {
     if (chapter.status !== "ready") return;
-    const slug = decodeURIComponent(location.hash.replace(/^#/, ""));
     const target = slug ? document.getElementById(sectionAnchorId(slug)) : null;
     if (target) {
       target.scrollIntoView({ block: "start" });
-    } else {
+    } else if (shownChapter.current !== chapter.data.id) {
       window.scrollTo({ top: 0 });
+    } else if (pageRef.current && pageRef.current.getBoundingClientRect().top < 0) {
+      pageRef.current.scrollIntoView({ block: "start" });
     }
-  }, [chapter, location.hash]);
+    shownChapter.current = chapter.data.id;
+  }, [chapter, slug, pageIndex]);
+
+  // Remember the page, so opening the book again comes back here.
+  useEffect(() => {
+    if (chapter.status === "ready" && pages.length > 0) {
+      saveReadingPosition(bookId, { chapterId: chapter.data.id, page: pageIndex + 1 });
+    }
+  }, [bookId, chapter, pages.length, pageIndex]);
+
+  // Arrow keys turn pages, unless typing or a dialog (contents, a card's details) is open.
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      event.preventDefault();
+      turn(event.key === "ArrowRight" ? 1 : -1);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [turn]);
+
+  const swipe = useSwipe(turn);
 
   const openSearchResult = useCallback(
     (result: RuleSearchResult) => {
       navigate(`/library/books/${result.bookId ?? bookId}/chapters/${result.chapterId}#${result.slug}`);
     },
     [navigate, bookId],
+  );
+
+  const openHeading = useCallback(
+    (section: RuleSection) => {
+      setContentsOpen(false);
+      // Already at this heading's address: the page is shown, so only scroll back to it.
+      if (slug === section.slug) document.getElementById(sectionAnchorId(section.slug))?.scrollIntoView({ block: "start" });
+      else navigate(`/library/books/${bookId}/chapters/${chapterId}#${section.slug}`, { replace: true });
+    },
+    [navigate, bookId, chapterId, slug],
   );
 
   if (book.status === "loading") {
@@ -103,28 +173,37 @@ function RuleBookReader() {
     return <ErrorPanel message={book.message} onRetry={retry} />;
   }
 
-  const chapters = book.data.chapters;
   if (!chapterId) {
-    return chapters.length > 0 ? (
-      <Navigate to={`/library/books/${bookId}/chapters/${chapters[0].id}`} replace />
-    ) : (
-      <div className="space-y-5">
-        <BackToLibrary />
-        <NoContent message="This book has no chapters yet" hint="Import its chapters with the rules importer." />
-      </div>
+    if (chapters.length === 0) {
+      return (
+        <div className="space-y-5">
+          <BackToLibrary />
+          <NoContent message="This book has no chapters yet" hint="Import its chapters with the rules importer." />
+        </div>
+      );
+    }
+    // Back where the reader left off, if that chapter is still in the book.
+    const saved = loadReadingPosition(bookId);
+    const resume = saved && chapters.some((entry) => entry.id === saved.chapterId) ? saved : null;
+    return (
+      <Navigate
+        to={resume ? `/library/books/${bookId}/chapters/${resume.chapterId}?page=${resume.page}` : `/library/books/${bookId}/chapters/${chapters[0].id}`}
+        replace
+      />
     );
   }
 
-  const index = chapters.findIndex((entry) => entry.id === chapterId);
-  const previous = index > 0 ? chapters[index - 1] : null;
-  const next = index >= 0 && index < chapters.length - 1 ? chapters[index + 1] : null;
   const summary = index >= 0 ? chapters[index] : null;
+  const page = pages[pageIndex] ?? null;
+  const pageSlugs = new Set(page ? page.pieces.filter((piece) => !piece.continued).map((piece) => piece.section.slug) : []);
 
   const contents = (
     <RuleContents
       book={book.data}
       currentChapterId={chapterId}
       headings={headings}
+      pageSlugs={pageSlugs}
+      onOpenHeading={openHeading}
       onNavigate={() => setContentsOpen(false)}
     />
   );
@@ -141,9 +220,9 @@ function RuleBookReader() {
             </h2>
           </div>
           <div className="flex gap-2">
-            {chapter.status === "ready" && chapter.data.sections.length > 0 && (
+            {chapter.status === "ready" && page && (
               <ReadAloudButton
-                title={chapter.data.title}
+                title={pages.length > 1 ? `${chapter.data.title}, page ${pageIndex + 1}` : chapter.data.title}
                 target={() => document.getElementById("chapter-text")}
                 className="[&_button]:rounded-xl [&_button]:shadow-sm"
               />
@@ -168,33 +247,30 @@ function RuleBookReader() {
           </div>
         </aside>
 
-        <section aria-label="Chapter" className="min-w-0 rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm md:p-6">
-          {chapter.status === "loading" && <LoadingPanel message="Loading chapter…" />}
-          {chapter.status === "error" && <ErrorPanel message={chapter.message} onRetry={retry} />}
-          {chapter.status === "ready" && (
-            <ChapterBody chapter={chapter.data} onOpenEntity={setSelection} />
-          )}
+        <section
+          ref={pageRef}
+          aria-label="Chapter"
+          className="min-w-0 scroll-mt-4 rounded-2xl border border-slate-200 bg-surface shadow-sm"
+          {...swipe}
+        >
+          <div className="p-4 md:p-6">
+            {chapter.status === "loading" && <LoadingPanel message="Loading chapter…" />}
+            {chapter.status === "error" && <ErrorPanel message={chapter.message} onRetry={retry} />}
+            {chapter.status === "ready" &&
+              (page ? (
+                <PageBody key={`${chapter.data.id}-${pageIndex}`} chapter={chapter.data} page={page} onOpenEntity={setSelection} />
+              ) : (
+                <NoContent message="This chapter is empty" />
+              ))}
+          </div>
 
-          <nav className="mt-8 flex items-center justify-between gap-3 border-t border-slate-200 pt-4" aria-label="Chapter navigation">
-            {previous ? (
-              <Link
-                to={`/library/books/${bookId}/chapters/${previous.id}`}
-                className="flex min-w-0 items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
-              >
-                <ChevronLeft size={16} className="shrink-0" />
-                <span className="truncate">{previous.title}</span>
-              </Link>
-            ) : <span />}
-            {next && (
-              <Link
-                to={`/library/books/${bookId}/chapters/${next.id}`}
-                className="flex min-w-0 items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
-              >
-                <span className="truncate">{next.title}</span>
-                <ChevronRight size={16} className="shrink-0" />
-              </Link>
-            )}
-          </nav>
+          <PageNav
+            pageIndex={pageIndex}
+            pageCount={chapter.status === "ready" ? pages.length : 0}
+            previousChapter={previousChapter?.title ?? null}
+            nextChapter={nextChapter?.title ?? null}
+            onTurn={turn}
+          />
         </section>
       </div>
 
@@ -204,31 +280,140 @@ function RuleBookReader() {
   );
 }
 
-/** Every section of a chapter in reading order, each under its heading (anchored by slug). */
-function ChapterBody({ chapter, onOpenEntity }: { chapter: RuleChapter; onOpenEntity: (selection: RuleEntitySelection) => void }) {
-  if (chapter.sections.length === 0) {
-    return <NoContent message="This chapter is empty" />;
+/** Touch handlers that turn the page on a sideways swipe (not one that scrolls a wide table, or selects text). */
+function useSwipe(onSwipe: (direction: 1 | -1) => void) {
+  const start = useRef<{ x: number; y: number } | null>(null);
+
+  const onTouchStart = useCallback((event: TouchEvent<HTMLElement>) => {
+    const touch = event.touches[0];
+    start.current =
+      event.touches.length === 1 && !scrollsSideways(event.target, event.currentTarget) ? { x: touch.clientX, y: touch.clientY } : null;
+  }, []);
+
+  const onTouchEnd = useCallback(
+    (event: TouchEvent<HTMLElement>) => {
+      const from = start.current;
+      start.current = null;
+      if (!from || window.getSelection()?.toString()) return;
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - from.x;
+      const dy = touch.clientY - from.y;
+      if (Math.abs(dx) >= SWIPE_DISTANCE && Math.abs(dx) > Math.abs(dy) * 1.5) onSwipe(dx < 0 ? 1 : -1);
+    },
+    [onSwipe],
+  );
+
+  const onTouchCancel = useCallback(() => {
+    start.current = null;
+  }, []);
+
+  return { onTouchStart, onTouchEnd, onTouchCancel };
+}
+
+/** A sideways swipe of at least this many pixels turns the page. */
+const SWIPE_DISTANCE = 60;
+
+/** True when the touch is on something that scrolls sideways itself (a wide table), up to the page. */
+function scrollsSideways(target: EventTarget, page: Element): boolean {
+  for (let element = target instanceof Element ? target : null; element && element !== page; element = element.parentElement) {
+    if (element.scrollWidth > element.clientWidth + 1 && /(auto|scroll)/.test(getComputedStyle(element).overflowX)) return true;
   }
+  return false;
+}
+
+/** One page of a chapter: its sections (or parts of them) in reading order, each under its heading (anchored by slug). */
+function PageBody({ chapter, page, onOpenEntity }: { chapter: RuleChapter; page: RulePage; onOpenEntity: (selection: RuleEntitySelection) => void }) {
   return (
     <article id="chapter-text">
-      {chapter.sections.map((section) => {
+      {page.pieces.map((piece, position) => {
+        const { section } = piece;
         const level = Math.min(Math.max(section.level, 1), 6);
         // The page title is the <h2>, so section headings start at <h3>.
         const Heading = `h${Math.min(level + 2, 6)}` as "h3" | "h4" | "h5" | "h6";
         return (
           <section
-            key={section.id}
-            id={sectionAnchorId(section.slug)}
+            key={`${section.id}-${piece.continued ? "continued" : "start"}`}
+            id={piece.continued ? undefined : sectionAnchorId(section.slug)}
             className="scroll-mt-24"
           >
-            <Heading className={`${HEADING_CLASSES[level]} ${level <= 2 ? "mt-8 first:mt-0" : "mt-6"} mb-2`}>
-              {section.title}
-            </Heading>
-            {section.body && <RuleMarkdown body={section.body} chapter={chapter} onOpenEntity={onOpenEntity} />}
+            {piece.continued ? (
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">{section.title} · continued</p>
+            ) : (
+              <Heading className={`${HEADING_CLASSES[level]} ${position === 0 ? "mt-0" : level <= 2 ? "mt-8" : "mt-6"} mb-2`}>
+                {section.title}
+              </Heading>
+            )}
+            {piece.body && <RuleMarkdown body={piece.body} chapter={chapter} onOpenEntity={onOpenEntity} />}
           </section>
         );
       })}
     </article>
+  );
+}
+
+/**
+ * Turns pages: Previous / Next (the chapter before or after at either end), "Page 3 of 12", and a progress bar.
+ * It stays at the bottom of the screen while a long page scrolls.
+ */
+function PageNav({
+  pageIndex,
+  pageCount,
+  previousChapter,
+  nextChapter,
+  onTurn,
+}: {
+  pageIndex: number;
+  /** 0 while the chapter loads. */
+  pageCount: number;
+  previousChapter: string | null;
+  nextChapter: string | null;
+  onTurn: (direction: 1 | -1) => void;
+}) {
+  const atStart = pageIndex <= 0;
+  const atEnd = pageIndex >= pageCount - 1;
+  const previousLabel = !atStart ? "Previous" : previousChapter;
+  const nextLabel = !atEnd ? "Next" : nextChapter;
+  const buttonClass =
+    "flex min-w-0 max-w-[40%] items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:invisible";
+
+  return (
+    <nav
+      aria-label="Pages"
+      className="sticky bottom-0 z-10 rounded-b-2xl border-t border-slate-200 bg-surface px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 md:px-4"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => onTurn(-1)}
+          disabled={pageCount === 0 || !previousLabel}
+          aria-label={!atStart ? "Previous page" : previousChapter ? `Previous chapter: ${previousChapter}` : "Previous page"}
+          className={buttonClass}
+        >
+          <ChevronLeft size={18} className="shrink-0" />
+          <span className="truncate">{previousLabel}</span>
+        </button>
+        {pageCount > 0 && (
+          <div className="min-w-0 flex-1 text-center" aria-live="polite">
+            <span className="text-xs font-medium tabular-nums text-slate-500">
+              Page {pageIndex + 1} of {pageCount}
+            </span>
+            <div className="mx-auto mt-1 h-1 max-w-32 overflow-hidden rounded-full bg-slate-200" aria-hidden="true">
+              <div className="h-full rounded-full bg-violet-500 transition-[width]" style={{ width: `${((pageIndex + 1) / pageCount) * 100}%` }} />
+            </div>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={() => onTurn(1)}
+          disabled={pageCount === 0 || !nextLabel}
+          aria-label={!atEnd ? "Next page" : nextChapter ? `Next chapter: ${nextChapter}` : "Next page"}
+          className={`${buttonClass} justify-end`}
+        >
+          <span className="truncate">{nextLabel}</span>
+          <ChevronRight size={18} className="shrink-0" />
+        </button>
+      </div>
+    </nav>
   );
 }
 

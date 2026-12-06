@@ -202,8 +202,8 @@ public class RaceServiceImpl implements RaceService {
     @Cacheable(cacheNames = "racesAll", key = "#page + ':' + #size + ':' + #sortBy + ':' + #sortDir")
     public Page<RaceResponseDto> getAllRaces(int page, int size, String sortBy, String sortDir) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.fromString(sortDir), sortBy));
-        // Official content only, so this cached list is the same for everyone (campaign content: use the filter).
-        return raceRepository.findAll(SourceSpecifications.<Race>notInSources(contentAccess.campaignSources()), pageable).map(raceMapper::CreateResponse);
+        // Public official content only, so this cached list is the same for everyone (campaign content and paid books: use the filter).
+        return raceRepository.findAll(SourceSpecifications.<Race>notInSources(contentAccess.unlistedSources()), pageable).map(raceMapper::CreateResponse);
     }
 
     /**

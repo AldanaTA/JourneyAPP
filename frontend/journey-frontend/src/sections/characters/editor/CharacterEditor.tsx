@@ -172,6 +172,11 @@ export default function CharacterEditor({
     if (isNew && draftId) navigate(`/characters/${draftId}/edit${back.suffix}`, { replace: true });
   }, [isNew, draftId, navigate, back.suffix]);
 
+  // A character made from a campaign goes back to the campaign (where it is now listed) when the player saves it with
+  // the Save button; autosaves keep the editor open. The editor stays mounted when the address changes, so this keeps
+  // the campaign after the first save has moved the editor off /characters/new/edit.
+  const [campaignToReturnTo] = useState(newInCampaign ? (back.suffix ? back.to : `/campaigns/${newInCampaign}`) : null);
+
   // Close the character when leaving the editor.
   useEffect(() => () => close(), [close]);
 
@@ -242,7 +247,7 @@ export default function CharacterEditor({
   return (
     <PlayContext.Provider value={play}>
     <EditorFrame>
-      <EditorHeader readOnly={readOnly} showJobPoints={tab === "job"} quickSave={play !== null} />
+      <EditorHeader readOnly={readOnly} showJobPoints={tab === "job"} quickSave={play !== null} returnAfterSave={campaignToReturnTo} />
       <main ref={mainRef} className="flex-1 overflow-y-auto overscroll-contain px-4 pb-28 pt-4">
         <div className="mx-auto max-w-3xl">
           <Suspense
@@ -315,7 +320,18 @@ function EditorFrame({ children }: { children: React.ReactNode }) {
 /** In play, changes (HP, resources, uses) are saved this soon after the last one. */
 const QUICK_SAVE_MS = 2_500;
 
-function EditorHeader({ readOnly, showJobPoints, quickSave }: { readOnly: boolean; showJobPoints: boolean; quickSave: boolean }) {
+function EditorHeader({
+  readOnly,
+  showJobPoints,
+  quickSave,
+  returnAfterSave,
+}: {
+  readOnly: boolean;
+  showJobPoints: boolean;
+  quickSave: boolean;
+  /** Where a save with the Save button goes (a new character made from a campaign returns to it); null stays. */
+  returnAfterSave: string | null;
+}) {
   const navigate = useNavigate();
   const back = useReturnTo();
   const name = useDraftStore((state) => state.draft?.name);
@@ -445,7 +461,11 @@ function EditorHeader({ readOnly, showJobPoints, quickSave }: { readOnly: boolea
         ) : (
           <button
             type="button"
-            onClick={() => void save()}
+            onClick={() =>
+              void save().then((saved) => {
+                if (saved && returnAfterSave) navigate(returnAfterSave, { replace: true });
+              })
+            }
             disabled={saving || !dirty}
             className="flex h-9 items-center gap-1.5 rounded-xl bg-surface px-3 text-sm font-semibold text-[#201a12] transition hover:bg-violet-50 disabled:opacity-60"
           >

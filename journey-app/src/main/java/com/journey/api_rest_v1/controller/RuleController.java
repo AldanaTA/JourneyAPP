@@ -1,6 +1,10 @@
 package com.journey.api_rest_v1.controller;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -35,24 +39,56 @@ public class RuleController {
         this.ruleService = ruleService;
     }
 
-    /** Returns every book with its chapters in reading order. */
+    /** Returns every book the caller may read with its chapters in reading order (no paid books they do not own). */
     @GetMapping("/books")
     public ResponseEntity<List<RuleBookDto>> getBooks() {
-        return new ResponseEntity<>(ruleService.getBooks(), HttpStatus.OK);
+        // The list is cached for everyone; leave out the books (and chapters) this caller may not read.
+        Set<UUID> hiddenBooks = contentAccess.unreadableBookEntries(ContentAccess.Kind.BOOK);
+        Set<UUID> hiddenChapters = contentAccess.unreadableBookEntries(ContentAccess.Kind.CHAPTER);
+        List<RuleBookDto> books = ruleService.getBooks().stream()
+                .filter(book -> !hiddenBooks.contains(UUID.fromString(book.id())))
+                .map(book -> withoutChapters(book, hiddenChapters))
+                .toList();
+        return new ResponseEntity<>(books, HttpStatus.OK);
     }
 
     /** Returns one book with its chapters in reading order. */
     @GetMapping("/books/{id}")
     public ResponseEntity<RuleBookDto> getBookById(@PathVariable String id) {
         contentAccess.requireReadable(ContentAccess.Kind.BOOK, id);
-        return new ResponseEntity<>(ruleService.getBookById(id), HttpStatus.OK);
+        return new ResponseEntity<>(withoutChapters(ruleService.getBookById(id),
+                contentAccess.unreadableBookEntries(ContentAccess.Kind.CHAPTER)), HttpStatus.OK);
     }
 
     /** Returns a chapter's sections plus the entities and images they reference. */
     @GetMapping("/chapters/{id}")
     public ResponseEntity<RuleChapterDto> getChapterById(@PathVariable String id) {
         contentAccess.requireReadable(ContentAccess.Kind.CHAPTER, id);
-        return new ResponseEntity<>(ruleService.getChapterById(id), HttpStatus.OK);
+        RuleChapterDto c = ruleService.getChapterById(id);
+        // A chapter is cached for everyone: leave out linked content from paid books this caller does not own (the
+        // link then shows as missing, as for deleted content).
+        return new ResponseEntity<>(new RuleChapterDto(c.id(), c.title(), c.number(), c.description(),
+                c.contentSourceName(), c.sections(),
+                readable(c.traits(), ContentAccess.Kind.TRAIT), readable(c.powers(), ContentAccess.Kind.POWER),
+                readable(c.items(), ContentAccess.Kind.ITEM), readable(c.races(), ContentAccess.Kind.RACE),
+                readable(c.jobs(), ContentAccess.Kind.JOB), readable(c.creatures(), ContentAccess.Kind.CREATURE),
+                c.assets()), HttpStatus.OK);
+    }
+
+    private static RuleBookDto withoutChapters(RuleBookDto book, Set<UUID> hidden) {
+        if (hidden.isEmpty() || book.chapters() == null) return book;
+        return new RuleBookDto(book.id(), book.title(), book.description(), book.contentSourceName(),
+                book.chapters().stream().filter(ch -> !hidden.contains(UUID.fromString(ch.id()))).toList());
+    }
+
+    /** The entries of a chapter's linked content that the caller may read. */
+    private <T> Map<String, T> readable(Map<String, T> linked, ContentAccess.Kind kind) {
+        if (linked == null || linked.isEmpty()) return linked;
+        Set<UUID> hidden = contentAccess.unreadableBookEntries(kind);
+        if (hidden.isEmpty()) return linked;
+        Map<String, T> result = new LinkedHashMap<>(linked);
+        result.keySet().removeIf(id -> hidden.contains(UUID.fromString(id)));
+        return result;
     }
 
     /** Searches rules text (web-search syntax), optionally within one book; best matches first. */

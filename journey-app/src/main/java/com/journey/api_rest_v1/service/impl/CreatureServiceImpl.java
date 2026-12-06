@@ -178,8 +178,8 @@ public class CreatureServiceImpl implements CreatureService {
     @Cacheable(cacheNames = "creaturesAll", key = "#page + ':' + #size + ':' + #sortBy + ':' + #sortDir")
     public Page<CreatureResponseDto> getAllCreatures(int page, int size, String sortBy, String sortDir) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.fromString(sortDir), sortBy));
-        // Official content only, so this cached list is the same for everyone (campaign content: use the filter).
-        return creatureRepository.findAll(SourceSpecifications.<Creature>notInSources(contentAccess.campaignSources()), pageable).map(creatureMapper::CreateResponse);
+        // Public official content only, so this cached list is the same for everyone (campaign content and paid books: use the filter).
+        return creatureRepository.findAll(SourceSpecifications.<Creature>notInSources(contentAccess.unlistedSources()), pageable).map(creatureMapper::CreateResponse);
     }
 
     /** Returns creature types for one source, or every source when contentSourceId is null/blank. */
@@ -188,10 +188,10 @@ public class CreatureServiceImpl implements CreatureService {
     @Cacheable(cacheNames = "creatureTypes", key = "#contentSourceId == null ? 'all' : #contentSourceId")
     public List<CreatureTypeDto> getCreatureTypes(String contentSourceId) {
         Sort byName = Sort.by(Sort.Direction.ASC, "name");
-        // Without a source: the official types only (each campaign has its own copies of them).
-        List<UUID> campaigns = contentAccess.campaignSources();
+        // Without a source: the public official types only (each campaign has its own copies of them).
+        List<UUID> unlisted = contentAccess.unlistedSources();
         List<CreatureType> types = contentSourceId == null || contentSourceId.isBlank()
-                ? creatureTypeRepository.findAll(byName).stream().filter(t -> !campaigns.contains(t.getSource().getId())).toList()
+                ? creatureTypeRepository.findAll(byName).stream().filter(t -> !unlisted.contains(t.getSource().getId())).toList()
                 : creatureTypeRepository.findAllBySource_Id(parseUuid(contentSourceId, "content source"), byName);
         return types.stream().map(creatureMapper::CreateTypeResponse).toList();
     }

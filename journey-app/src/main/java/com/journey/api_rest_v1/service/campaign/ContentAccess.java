@@ -1,7 +1,9 @@
 package com.journey.api_rest_v1.service.campaign;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -17,7 +19,9 @@ import com.journey.api_rest_v1.service.impl.CharacterAccess;
  * Who may read and write compendium content (traits, powers, items, creatures) and rules (books, chapters).
  *
  * <ul>
- *   <li>Official content (core rules and books): everyone signed in reads it; only admins write it.</li>
+ *   <li>Official content (core rules and books): everyone signed in reads a public source. A paid book (visibility
+ *       'entitled') is read by the users who own it and its members, a 'members' book by its members. Only admins
+ *       write official content.</li>
  *   <li>A campaign's own content: its members read it, its storytellers write it. Its creatures are read by the
  *       storytellers only, so players do not see the monsters ahead of time.</li>
  * </ul>
@@ -38,6 +42,19 @@ public class ContentAccess {
         }
     }
 
+    /**
+     * Official sources that are not public and that the user may not read: an 'entitled' book is read by the users
+     * who own it (user_entitlements) and its members, a 'members' book by its members only.
+     */
+    private static final String UNREADABLE_BOOKS_SQL = """
+            SELECT s.id FROM content_sources s
+            WHERE CAST(s.kind AS TEXT) <> 'campaign'
+              AND CAST(s.visibility AS TEXT) <> 'public'
+              AND NOT EXISTS (SELECT 1 FROM source_members m WHERE m.source_id = s.id AND m.user_id = :user)
+              AND NOT (CAST(s.visibility AS TEXT) = 'entitled'
+                       AND EXISTS (SELECT 1 FROM user_entitlements e WHERE e.source_id = s.id AND e.user_id = :user))
+            """;
+
     private static final Map<Boolean, String> HIDDEN_SQL = Map.of(
             false, hiddenSql("'owner', 'editor', 'viewer'"),
             true, hiddenSql("'owner', 'editor'"));
@@ -49,7 +66,8 @@ public class ContentAccess {
                   AND s.owner_user_id IS DISTINCT FROM :user
                   AND NOT EXISTS (SELECT 1 FROM source_members m WHERE m.source_id = s.id AND m.user_id = :user
                                   AND CAST(m.role AS TEXT) IN (%s))
-                """.formatted(roles);
+                UNION
+                """.formatted(roles) + UNREADABLE_BOOKS_SQL;
     }
 
     private final NamedParameterJdbcTemplate jdbc;
@@ -60,17 +78,33 @@ public class ContentAccess {
         this.currentUser = currentUser;
     }
 
-    /** Campaign sources whose content of this kind the caller may not read (empty for admins). */
+    /** Sources whose content of this kind the caller may not read: campaigns and unowned books (none for admins). */
     public List<UUID> hiddenSources(Kind kind) {
         if (currentUser.isAdmin()) return List.of();
         return jdbc.queryForList(HIDDEN_SQL.get(kind == Kind.CREATURE),
                 new MapSqlParameterSource("user", currentUser.requireId()), UUID.class);
     }
 
-    /** Every campaign source: the cached "all" lists show official content only, the same for everyone. */
-    public List<UUID> campaignSources() {
-        return jdbc.queryForList("SELECT id FROM content_sources WHERE CAST(kind AS TEXT) = 'campaign'",
-                new MapSqlParameterSource(), UUID.class);
+    /**
+     * Ids of the entries of this kind in official books the caller may not read (paid books they do not own; none for
+     * admins), to filter official content that is cached for everyone: the book list, and what a chapter links to.
+     */
+    public Set<UUID> unreadableBookEntries(Kind kind) {
+        if (currentUser.isAdmin()) return Set.of();
+        return new HashSet<>(jdbc.queryForList(
+                "SELECT id FROM " + kind.table + " WHERE source_id IN (" + UNREADABLE_BOOKS_SQL + ")",
+                new MapSqlParameterSource("user", currentUser.requireId()), UUID.class));
+    }
+
+    /**
+     * Sources left out of the cached "all" lists, which are the same for everyone: every campaign and every book that
+     * is not public. Those lists show public official content only; the filter endpoints show the rest to its readers.
+     */
+    public List<UUID> unlistedSources() {
+        return jdbc.queryForList("""
+                SELECT id FROM content_sources
+                WHERE CAST(kind AS TEXT) = 'campaign' OR CAST(visibility AS TEXT) <> 'public'
+                """, new MapSqlParameterSource(), UUID.class);
     }
 
     /** 404 unless the caller may read this entry (as if it did not exist). */

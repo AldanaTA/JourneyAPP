@@ -177,8 +177,8 @@ public class TraitServiceImpl implements TraitService {
     @Cacheable(cacheNames = "traitsAll", key = "#page + ':' + #size + ':' + #sortBy + ':' + #sortDir")
     public Page<TraitResponseDto> getAllTraits(int page, int size, String sortBy, String sortDir) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.fromString(sortDir), sortBy));
-        // Official content only, so this cached list is the same for everyone (campaign content: use the filter).
-        return traitRepository.findAll(SourceSpecifications.<Trait>notInSources(contentAccess.campaignSources()), pageable).map(traitMapper::CreateResponse);
+        // Public official content only, so this cached list is the same for everyone (campaign content and paid books: use the filter).
+        return traitRepository.findAll(SourceSpecifications.<Trait>notInSources(contentAccess.unlistedSources()), pageable).map(traitMapper::CreateResponse);
     }
 
     /** Returns traits matching any/all of the given categories, sorted by name. */

@@ -98,14 +98,14 @@ public class DiceRoller {
 
     /**
      * Degrees of Success: 96-100 fumbles and 5 or below is critical whatever the rating; otherwise over the rating
-     * fails, up to the rating succeeds, below half is a major and below a quarter a superior success.
+     * fails, up to the rating succeeds, half the rating or lower is a major and a quarter or lower a superior success.
      */
     public static Degree degree(int roll, int rating) {
         if (roll >= 96) return Degree.FUMBLE;
         if (roll <= 5) return Degree.CRITICAL;
         if (roll > rating) return Degree.FAILURE;
-        if (roll * 4 < rating) return Degree.SUPERIOR;
-        if (roll * 2 < rating) return Degree.MAJOR;
+        if (roll * 4 <= rating) return Degree.SUPERIOR;
+        if (roll * 2 <= rating) return Degree.MAJOR;
         return Degree.SUCCESS;
     }
 
