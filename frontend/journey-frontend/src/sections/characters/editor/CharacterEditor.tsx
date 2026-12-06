@@ -4,7 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { Search as SearchIcon, Upload } from "lucide-react";
 import { useAuthStore } from "@/auth/authStore";
 
-import { Backpack, Briefcase, CircleAlert, Dumbbell, Pencil, Save, Sparkles, Target, UserRound, Wand2, X } from "lucide-react";
+import { Backpack, Briefcase, CircleAlert, Dumbbell, NotebookPen, PawPrint, Pencil, Save, Sparkles, Target, UserRound, Wand2, X } from "lucide-react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { getCampaign } from "@/apis/campaignApi";
 import { getCharacter, getCharacterInventory, getJob, getRace } from "@/apis/characterApi";
@@ -36,8 +36,10 @@ const TraitsTab = lazy(() => import("./tabs/TraitsTab"));
 const PowersTab = lazy(() => import("./tabs/PowersTab"));
 const SkillsTab = lazy(() => import("./tabs/SkillsTab"));
 const InventoryTab = lazy(() => import("./tabs/InventoryTab"));
+const CompanionsTab = lazy(() => import("./tabs/CompanionsTab"));
+const NotesTab = lazy(() => import("./tabs/NotesTab"));
 
-type TabId = "identity" | "attributes" | "job" | "traits" | "powers" | "skills" | "inventory";
+type TabId = "identity" | "attributes" | "job" | "traits" | "powers" | "skills" | "inventory" | "companions" | "notes";
 
 const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
   { id: "identity", label: "Identity", icon: UserRound },
@@ -47,6 +49,9 @@ const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
   { id: "powers", label: "Powers", icon: Wand2 },
   { id: "skills", label: "Skills", icon: Target },
   { id: "inventory", label: "Inventory", icon: Backpack },
+  // Summons, pets, mounts, familiars ("Allies" fits the tab bar on a phone).
+  { id: "companions", label: "Allies", icon: PawPrint },
+  { id: "notes", label: "Notes", icon: NotebookPen },
 ];
 
 /** How often unsaved changes are saved on their own. */
@@ -228,6 +233,8 @@ export default function CharacterEditor({
     powers: PowersTab,
     skills: SkillsTab,
     inventory: InventoryTab,
+    companions: CompanionsTab,
+    notes: NotesTab,
   }[tab];
 
   return (

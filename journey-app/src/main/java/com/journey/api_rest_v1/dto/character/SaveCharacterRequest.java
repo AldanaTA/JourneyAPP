@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -65,7 +66,11 @@ public record SaveCharacterRequest(
     @Valid List<SkillEntry> skills,
     @Valid List<TraitEntry> traits,
     @Valid List<PowerEntry> powers,
-    @Valid InventoryEntry inventory
+    @Valid InventoryEntry inventory,
+    /** The whole list of companions (null leaves them as they are). */
+    @Valid List<CompanionEntry> companions,
+    /** The whole list of notes (null leaves them as they are). */
+    @Valid List<NoteEntry> character_notes
 ) {
 
     /** EXP, job points, and bonuses on one attribute. */
@@ -154,6 +159,43 @@ public record SaveCharacterRequest(
         boolean attuned,
         @Min(0) Integer charges_remaining,
         String notes,
+        int sort_order
+    ) {
+    }
+
+    /**
+     * A companion. {@code key} is its id when it is already saved (the row is updated in place), otherwise any key the
+     * editor uses for it (a new row is made).
+     */
+    public record CompanionEntry(
+        String key,
+        String creature_id,
+        @NotBlank @Size(max = 100) String name,
+        @NotNull @Pattern(regexp = "COMPANION|PET|SUMMON|MOUNT|FAMILIAR") String kind,
+        boolean active,
+        @Min(0) int hp,
+        @Min(0) Integer wp,
+        @Min(0) int mp,
+        @Min(0) int ep,
+        int prio,
+        @Min(0) int movement,
+        int pd,
+        int md,
+        int current_hp,
+        Integer current_wp,
+        int current_mp,
+        int current_ep,
+        String notes,
+        int sort_order
+    ) {
+    }
+
+    /** A note. {@code key} as for companions: its id when already saved. */
+    public record NoteEntry(
+        String key,
+        @Size(max = 200) String title,
+        @Size(max = 100_000) String body,
+        boolean pinned,
         int sort_order
     ) {
     }

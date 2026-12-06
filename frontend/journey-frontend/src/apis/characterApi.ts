@@ -181,6 +181,28 @@ export interface SaveCharacterBody {
       sort_order: number;
     }[];
   };
+  companions: {
+    key: string;
+    creature_id: string | null;
+    name: string;
+    kind: string;
+    active: boolean;
+    hp: number;
+    wp: number | null;
+    mp: number;
+    ep: number;
+    prio: number;
+    movement: number;
+    pd: number;
+    md: number;
+    current_hp: number;
+    current_wp: number | null;
+    current_mp: number;
+    current_ep: number;
+    notes: string;
+    sort_order: number;
+  }[];
+  character_notes: { key: string; title: string; body: string; pinned: boolean; sort_order: number }[];
 }
 
 /** Finishes character creation: the draft becomes active if it meets every creation rule. */

@@ -72,6 +72,7 @@ public class CharacterAssembler {
 
     /** Wires the repositories the sheet reads from. */
     private final ContentSourceRepository sourceRepository;
+    private final CharacterCompanionNoteService companionNoteService;
 
     public CharacterAssembler(PlayerCharacterRepository characterRepository,
             CharacterSheetRepository sheetRepository,
@@ -85,8 +86,10 @@ public class CharacterAssembler {
             CharacterTraitRepository characterTraitRepository,
             PowerRepository powerRepository,
             CharacterPowerRepository characterPowerRepository,
-            ContentSourceRepository sourceRepository) {
+            ContentSourceRepository sourceRepository,
+            CharacterCompanionNoteService companionNoteService) {
         this.sourceRepository = sourceRepository;
+        this.companionNoteService = companionNoteService;
         this.characterRepository = characterRepository;
         this.sheetRepository = sheetRepository;
         this.jobRepository = jobRepository;
@@ -143,6 +146,8 @@ public class CharacterAssembler {
                 skills(id),
                 traits(id),
                 powers(id),
+                companionNoteService.companions(id),
+                companionNoteService.notes(id),
                 String.valueOf(c.getCreatedAt()), String.valueOf(c.getUpdatedAt()));
     }
 

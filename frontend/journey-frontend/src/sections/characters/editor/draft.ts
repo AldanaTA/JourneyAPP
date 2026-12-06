@@ -6,12 +6,15 @@ import type { SaveCharacterBody } from "@/apis/characterApi";
 import type {
   AttributeName,
   CharacterCapacitiesDto,
+  CharacterCompanionDto,
   CharacterDto,
   CharacterInventoryDto,
   CharacterItemDto,
+  CharacterNoteDto,
   CharacterPowerDto,
   CharacterStatus,
   CharacterTraitDto,
+  CompanionKind,
   InventoryLocation,
   TraitSource,
 } from "@/models/Character";
@@ -195,6 +198,115 @@ export interface DraftInventory {
 }
 
 // ----------------------------
+// Companions and notes
+// ----------------------------
+
+/** A summon, pet, mount, or familiar. Its stats are its own (copied from {@link creatureId}'s creature when picked). */
+export interface DraftCompanion {
+  /** The editor's key for it; stays the same across saves. */
+  key: string;
+  /** Its id on the server; null until it is first saved. */
+  id: string | null;
+  creatureId: string | null;
+  creatureName: string | null;
+  name: string;
+  kind: CompanionKind;
+  active: boolean;
+  hp: number;
+  wp: number | null;
+  mp: number;
+  ep: number;
+  prio: number;
+  movement: number;
+  pd: number;
+  md: number;
+  currentHp: number;
+  currentWp: number | null;
+  currentMp: number;
+  currentEp: number;
+  notes: string;
+  sortOrder: number;
+}
+
+/** One of the player's notes: a title and a markdown body. */
+export interface DraftNote {
+  /** The editor's key for it; stays the same across saves. */
+  key: string;
+  /** Its id on the server; null until it is first saved. */
+  id: string | null;
+  title: string;
+  body: string;
+  pinned: boolean;
+  sortOrder: number;
+  /** When it was last saved with a change (null until its first save). */
+  updatedAt: string | null;
+}
+
+/** A custom companion, or one with a creature's stats (current values start full). */
+export function draftCompanion(
+  name: string,
+  creature?: { id: string; name: string; hp: number; wp: number | null; mp: number; ep: number; prio: number; movement: number; pd: number; md: number },
+): DraftCompanion {
+  return {
+    key: newKey(),
+    id: null,
+    creatureId: creature?.id ?? null,
+    creatureName: creature?.name ?? null,
+    name,
+    kind: creature ? "SUMMON" : "PET",
+    active: true,
+    hp: creature?.hp ?? 10,
+    wp: creature?.wp ?? null,
+    mp: creature?.mp ?? 0,
+    ep: creature?.ep ?? 0,
+    prio: creature?.prio ?? 0,
+    movement: creature?.movement ?? 30,
+    pd: creature?.pd ?? 0,
+    md: creature?.md ?? 0,
+    currentHp: creature?.hp ?? 10,
+    currentWp: creature?.wp ?? null,
+    currentMp: creature?.mp ?? 0,
+    currentEp: creature?.ep ?? 0,
+    notes: "",
+    sortOrder: 0,
+  };
+}
+
+export function draftNote(title = ""): DraftNote {
+  return { key: newKey(), id: null, title, body: "", pinned: false, sortOrder: 0, updatedAt: null };
+}
+
+function companionFrom(dto: CharacterCompanionDto): DraftCompanion {
+  return {
+    key: dto.id,
+    id: dto.id,
+    creatureId: dto.creature?.id ?? null,
+    creatureName: dto.creature?.name ?? null,
+    name: dto.name,
+    kind: dto.kind,
+    active: dto.active,
+    hp: dto.hp,
+    wp: dto.wp,
+    mp: dto.mp,
+    ep: dto.ep,
+    prio: dto.prio,
+    movement: dto.movement,
+    pd: dto.pd,
+    md: dto.md,
+    currentHp: dto.currentHp,
+    currentWp: dto.currentWp,
+    currentMp: dto.currentMp,
+    currentEp: dto.currentEp,
+    notes: dto.notes,
+    sortOrder: dto.sortOrder,
+  };
+}
+
+function noteFrom(dto: CharacterNoteDto): DraftNote {
+  return { key: dto.id, id: dto.id, title: dto.title, body: dto.body, pinned: dto.pinned, sortOrder: dto.sortOrder, updatedAt: dto.updatedAt };
+}
+
+// ----------------------------
 // The character
 // ----------------------------
 
@@ -248,6 +360,9 @@ export interface Draft {
   traits: DraftTrait[];
   powers: DraftPower[];
   inventory: DraftInventory;
+  companions: DraftCompanion[];
+  /** The player's notes (the old single notes box, {@link notes}, is no longer shown). */
+  notebook: DraftNote[];
 }
 
 export const STARTING_EXP = 150;
@@ -325,6 +440,8 @@ export function newDraft(sourceIds: string[], campaignId: string | null = null):
       attunementSlots: [],
       items: [],
     },
+    companions: [],
+    notebook: [],
   };
 }
 
@@ -473,7 +590,13 @@ export function draftFromServer(c: CharacterDto, inv: CharacterInventoryDto, pre
     notes: s.notes,
     sortOrder: s.sortOrder,
   }));
-  if (previous) keepKeys(previous.inventory, slots, attunementSlots, items);
+  const companions = (c.companions ?? []).map(companionFrom);
+  const notebook = (c.characterNotes ?? []).map(noteFrom);
+  if (previous) {
+    keepKeys(previous.inventory, slots, attunementSlots, items);
+    rekey(companions, previous.companions);
+    rekey(notebook, previous.notebook);
+  }
 
   return {
     id: c.id,
@@ -553,6 +676,8 @@ export function draftFromServer(c: CharacterDto, inv: CharacterInventoryDto, pre
       attunementSlots,
       items,
     },
+    companions,
+    notebook,
   };
 }
 
@@ -567,19 +692,26 @@ export function draftFromServer(c: CharacterDto, inv: CharacterInventoryDto, pre
  */
 function keepKeys(previous: DraftInventory, slots: DraftSlot[], attunementSlots: DraftSlot[], items: DraftItem[]) {
   const slotKeys = new Map<string, string>();
-  const rekey = (rows: { key: string; sortOrder: number }[], old: { key: string }[], map?: Map<string, string>) => {
-    if (rows.length !== old.length || rows.some((row) => !old[row.sortOrder])) return;
-    for (const row of rows) {
-      const key = old[row.sortOrder].key;
-      map?.set(row.key, key);
-      row.key = key;
-    }
-  };
   rekey(slots, previous.slots, slotKeys);
   rekey(attunementSlots, previous.attunementSlots);
   rekey(items, previous.items);
   for (const item of items) {
     if (item.slotKey) item.slotKey = slotKeys.get(item.slotKey) ?? item.slotKey;
+  }
+}
+
+/**
+ * Gives each saved row the key it had in the saved draft, matched by position (its sort order is its position in
+ * the save), so anything holding a key stays valid. Only the key changes: a companion's or note's server id (which
+ * the next save sends, to update it in place) stays the server's. {@code map} collects server id -> kept key.
+ * Nothing changes when the counts differ.
+ */
+function rekey(rows: { key: string; sortOrder: number }[], old: { key: string }[], map?: Map<string, string>) {
+  if (rows.length !== old.length || rows.some((row) => !old[row.sortOrder])) return;
+  for (const row of rows) {
+    const key = old[row.sortOrder].key;
+    map?.set(row.key, key);
+    row.key = key;
   }
 }
 
@@ -685,6 +817,29 @@ export function toSaveBody(d: Draft): SaveCharacterBody {
         sort_order: i,
       })),
     },
+    // A saved companion or note is sent with its id (updated in place); a new one with the editor's key.
+    companions: d.companions.map((c, i) => ({
+      key: c.id ?? c.key,
+      creature_id: c.creatureId,
+      name: c.name.trim() || "Companion",
+      kind: c.kind,
+      active: c.active,
+      hp: c.hp,
+      wp: c.wp,
+      mp: c.mp,
+      ep: c.ep,
+      prio: c.prio,
+      movement: c.movement,
+      pd: c.pd,
+      md: c.md,
+      current_hp: c.currentHp,
+      current_wp: c.wp === null ? null : c.currentWp,
+      current_mp: c.currentMp,
+      current_ep: c.currentEp,
+      notes: c.notes,
+      sort_order: i,
+    })),
+    character_notes: d.notebook.map((n, i) => ({ key: n.id ?? n.key, title: n.title, body: n.body, pinned: n.pinned, sort_order: i })),
   };
   if (d.sheetId) body.character_sheet_id = d.sheetId;
   if (d.size) body.size = d.size;

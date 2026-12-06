@@ -24,7 +24,6 @@ const TEXT_FIELDS: { key: keyof Draft & string; label: string; multiline?: boole
   { key: "history", label: "History", multiline: true },
   { key: "importantCharacters", label: "Important characters", multiline: true },
   { key: "learnedLanguages", label: "Learned languages" },
-  { key: "notes", label: "Notes", multiline: true },
 ];
 
 /** Applies a new set of races: keeps what still fits, and gives a single race all of its racial traits. */
