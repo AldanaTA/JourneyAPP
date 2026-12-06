@@ -976,7 +976,7 @@ BEGIN
     PERFORM pg_temp.add_section(ch, h1, 'What You Need', 2,
         E'- A set of dice: d4, d6, d8, d10, d12, and two d10s for percentile rolls\n- A character sheet (the app keeps one for you)\n- Friends, snacks, and a storyteller');
     h2 := pg_temp.add_section(ch, h1, 'Rolling Skills', 2,
-        E'Roll 1d100 and compare it to your skill rating. Rolling **at or under** the rating succeeds; how far under decides the degree of success.\n\n| Roll | Result |\n| --- | --- |\n| 1-5 | Critical success |\n| Under a quarter of the rating | Superior success |\n| Under half of the rating | Major success |\n| At or under the rating | Success |\n| Over the rating | Failure |\n| 96-100 | Fumble |');
+        E'Roll 1d100 and compare it to your skill rating. Rolling **at or under** the rating succeeds; how far under decides the degree of success.\n\n| Roll | Result |\n| --- | --- |\n| 1-5 | Critical success |\n| At or under a quarter of the rating | Superior success |\n| At or under half of the rating | Major success |\n| At or under the rating | Success |\n| Over the rating | Failure |\n| 96-100 | Fumble |');
     PERFORM pg_temp.add_section(ch, h2, 'Failures and Growth', 3,
         E'Each failure marks the skill. On a rest, three marks are erased to raise the skill by 1d6. You learn from your mistakes.\n\n> A fumble counts as two failures.');
     PERFORM pg_temp.add_section(ch, h1, 'Your First Character', 2,
