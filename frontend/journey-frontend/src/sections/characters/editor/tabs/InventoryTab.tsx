@@ -63,7 +63,16 @@ export default function InventoryTab() {
   const usedSlots = inv.slots.filter((s) => itemInSlot(inv, s.key)).length;
 
   const add = (item: Parameters<typeof draftItem>[0], customName: string | undefined, p: Picking) =>
-    changeInv((i) => void i.items.push(draftItem(item, p.location, p.slotKey ?? null, customName)));
+    changeInv((i) => {
+      // The slot may have been removed or filled while the item was being picked: then the first empty slot,
+      // never a slot that is not there (the save would be refused).
+      let slotKey = p.slotKey ?? null;
+      if (p.location === "SLOT" && !(slotKey && i.slots.some((s) => s.key === slotKey) && !itemInSlot(i, slotKey))) {
+        slotKey = i.slots.find((s) => !itemInSlot(i, s.key))?.key ?? null;
+        if (!slotKey) return;
+      }
+      i.items.push(draftItem(item, p.location, slotKey, customName));
+    });
 
   return (
     <div className="space-y-4">

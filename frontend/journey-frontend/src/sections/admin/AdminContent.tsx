@@ -100,6 +100,7 @@ export default function AdminContent() {
               eyebrow={source.name}
               intro={`The ${source.name} rule books everyone reads in the library. Edits keep the previous version of each changed section.`}
               fabClassName="bottom-6"
+              linkSourceIds={[]}
             />
           ) : (
             <ContentTab

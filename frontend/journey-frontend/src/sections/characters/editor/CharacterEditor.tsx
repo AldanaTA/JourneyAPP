@@ -4,7 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { Search as SearchIcon, Upload } from "lucide-react";
 import { useAuthStore } from "@/auth/authStore";
 
-import { Backpack, Briefcase, CircleAlert, Dumbbell, Pencil, Save, Sparkles, Target, UserRound, Wand2, X } from "lucide-react";
+import { Backpack, Briefcase, Bug, CircleAlert, Dumbbell, NotebookPen, PawPrint, Pencil, Save, Sparkles, Target, UserRound, Wand2, X } from "lucide-react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { getCampaign } from "@/apis/campaignApi";
 import { getCharacter, getCharacterInventory, getJob, getRace } from "@/apis/characterApi";
@@ -19,6 +19,8 @@ import { PlayContext } from "./playContext";
 import { useReturnTo } from "./returnTo";
 import SourcesPage from "./SourcesPage";
 import type { GuideTab } from "./GuidePanel";
+import { useFeedbackStore } from "@/sections/feedback/feedbackStore";
+import { ReportBugButton } from "@/sections/feedback/ReportBugButton";
 import { Modal, PrimaryButton, SecondaryButton } from "./ui";
 
 // Only downloaded when used: the guided-creation parts and the export dialog.
@@ -36,8 +38,10 @@ const TraitsTab = lazy(() => import("./tabs/TraitsTab"));
 const PowersTab = lazy(() => import("./tabs/PowersTab"));
 const SkillsTab = lazy(() => import("./tabs/SkillsTab"));
 const InventoryTab = lazy(() => import("./tabs/InventoryTab"));
+const CompanionsTab = lazy(() => import("./tabs/CompanionsTab"));
+const NotesTab = lazy(() => import("./tabs/NotesTab"));
 
-type TabId = "identity" | "attributes" | "job" | "traits" | "powers" | "skills" | "inventory";
+type TabId = "identity" | "attributes" | "job" | "traits" | "powers" | "skills" | "inventory" | "companions" | "notes";
 
 const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
   { id: "identity", label: "Identity", icon: UserRound },
@@ -47,6 +51,9 @@ const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
   { id: "powers", label: "Powers", icon: Wand2 },
   { id: "skills", label: "Skills", icon: Target },
   { id: "inventory", label: "Inventory", icon: Backpack },
+  // Summons, pets, mounts, familiars ("Allies" fits the tab bar on a phone).
+  { id: "companions", label: "Allies", icon: PawPrint },
+  { id: "notes", label: "Notes", icon: NotebookPen },
 ];
 
 /** How often unsaved changes are saved on their own. */
@@ -228,6 +235,8 @@ export default function CharacterEditor({
     powers: PowersTab,
     skills: SkillsTab,
     inventory: InventoryTab,
+    companions: CompanionsTab,
+    notes: NotesTab,
   }[tab];
 
   return (
@@ -311,6 +320,9 @@ function EditorHeader({ readOnly, showJobPoints, quickSave }: { readOnly: boolea
   const back = useReturnTo();
   const name = useDraftStore((state) => state.draft?.name);
   const id = useDraftStore((state) => state.draft?.id);
+  // A campaign character looks things up in the campaign's pull-out (chat and search), not here.
+  const inCampaign = useDraftStore((state) => Boolean(state.draft?.campaignId));
+  const showFeedback = useFeedbackStore((state) => state.show);
   const saving = useDraftStore((state) => state.saving);
   const saveError = useDraftStore((state) => state.saveError);
   const save = useDraftStore((state) => state.save);
@@ -397,6 +409,8 @@ function EditorHeader({ readOnly, showJobPoints, quickSave }: { readOnly: boolea
         >
           {b.expRemaining} EXP left
         </button>
+        <ReportBugButton className="border-0 bg-white/10 hover:bg-white/20" />
+        {!inCampaign && (
         <button
           type="button"
           onClick={() => setLookingUp(true)}
@@ -406,6 +420,7 @@ function EditorHeader({ readOnly, showJobPoints, quickSave }: { readOnly: boolea
         >
           <SearchIcon size={16} />
         </button>
+        )}
         {canExport && (
           <button
             type="button"
@@ -443,7 +458,20 @@ function EditorHeader({ readOnly, showJobPoints, quickSave }: { readOnly: boolea
         <Modal
           title="Could not save"
           onClose={() => setSaveErrorSeen(true)}
-          footer={<PrimaryButton onClick={() => setSaveErrorSeen(true)}>OK</PrimaryButton>}
+          footer={
+            <>
+              <SecondaryButton
+                className="mr-auto"
+                onClick={() => {
+                  setSaveErrorSeen(true);
+                  showFeedback();
+                }}
+              >
+                <Bug size={15} /> Report this
+              </SecondaryButton>
+              <PrimaryButton onClick={() => setSaveErrorSeen(true)}>OK</PrimaryButton>
+            </>
+          }
         >
           <div className="flex gap-3">
             <CircleAlert size={20} className="mt-0.5 shrink-0 text-red-600" />

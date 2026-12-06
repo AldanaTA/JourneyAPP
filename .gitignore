@@ -15,3 +15,6 @@ data/assets/
 # Deploys (deploy/deploy.sh): database backups, and the record of what is deployed
 backups/
 .deploy/
+
+# Dev environment (dev/dev.sh): the web server log and process id
+dev/.run/

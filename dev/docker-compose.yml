@@ -1,0 +1,121 @@
+# The dev environment, started by dev/dev.sh (see dev/README.md). Separate from the root docker-compose.yml:
+# its own project name, containers, volumes and ports, so it can run next to the full stack on the same machine.
+# Kept small for a VM with little memory: every container has a memory cap, and only localhost can reach them.
+name: journey-dev
+
+services:
+  db:
+    image: postgres:16-alpine
+    mem_limit: 256m
+    # Small buffers and few connections: a dev database holds little.
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=30", "-c", "work_mem=2MB"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # For psql or pgAdmin from this machine.
+    ports:
+      - "127.0.0.1:${DEV_DB_PORT}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    mem_limit: 64m
+    # No disk persistence: cached data and chat history start empty after a restart.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "32mb", "--requirepass", "${REDIS_PASSWORD}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Catches every email the API sends (password resets): read them at http://localhost:<DEV_MAIL_PORT>.
+  mailpit:
+    image: axllent/mailpit:latest
+    mem_limit: 48m
+    environment:
+      MP_MAX_MESSAGES: 200
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    ports:
+      - "127.0.0.1:${DEV_MAIL_PORT}:8025"
+
+  # Runs the jar that dev.sh builds into journey-app/target, in a JRE-only image (no Maven, no image build).
+  # After changing the API, run "dev/dev.sh api" to rebuild the jar and restart this container.
+  api:
+    image: eclipse-temurin:21-jre
+    mem_limit: 640m
+    working_dir: /app
+    command: ["java", "-jar", "/app/api.jar"]
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx320m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MaxMetaspaceSize=160m"
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      AGENT_SERVICE_URL: http://agents:8800
+      ASSET_STORAGE_DIR: /data/assets
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_SMTP_AUTH: "false"
+      MAIL_STARTTLS: "false"
+      APP_BASE_URL: http://localhost:${DEV_WEB_PORT}
+      JWT_SECRET: ${JWT_SECRET}
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      AUTH_COOKIE_SECURE: "false"
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED}
+      LOG_LEVEL_JOURNEY: ${LOG_LEVEL_JOURNEY}
+    volumes:
+      - ../journey-app/target/api-rest-v1-0.0.1-SNAPSHOT.jar:/app/api.jar:ro
+      - ../data/assets:/data/assets:ro
+    ports:
+      - "127.0.0.1:${DEV_API_PORT}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 15s
+
+  # Only with "dev/dev.sh up --agents" (rules importing and AI tools). Runs the code in agent-services/app
+  # directly and reloads it when a file changes.
+  agents:
+    profiles: ["agents"]
+    build: ../agent-services
+    image: journey-dev-agents
+    mem_limit: 320m
+    command: ["uvicorn", "agent_endpoints:app", "--host", "0.0.0.0", "--port", "8800", "--reload"]
+    environment:
+      ASSET_STORAGE_DIR: /data/assets
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
+      MAX_WORKERS: 1
+      LOG_LEVEL: ${LOG_LEVEL_AGENTS}
+    volumes:
+      - ../agent-services/app:/app
+      - ../data/assets:/data/assets
+    ports:
+      - "127.0.0.1:${DEV_AGENT_PORT}:8800"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

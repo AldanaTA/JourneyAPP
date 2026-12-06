@@ -14,6 +14,7 @@ import {
 } from "@/apis/ruleWritingApi";
 import { getRuleBooks, getRuleChapter } from "@/apis/rulesApi";
 import type { RuleBook } from "@/models/Rules";
+import { RichTextEditor } from "@/components/markdown/RichTextEditor";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog, EmptyNote, Fab, Modal, Panel, PrimaryButton, SecondaryButton, inputClass } from "../../characters/editor/ui";
 import { Area, Text } from "../forms/FormKit";
@@ -27,11 +28,14 @@ export default function RulesTab({
   eyebrow,
   intro,
   fabClassName = "bottom-24",
+  linkSourceIds,
 }: {
   scope: RulesScope;
   eyebrow: string;
   intro: string;
   fabClassName?: string;
+  /** Where "Link content" searches: the campaign's books, or [] for everything (admins). */
+  linkSourceIds: string[];
 }) {
   const [books, setBooks] = useState<RuleBook[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +56,7 @@ export default function RulesTab({
   const replaceBook = (updated: RuleBook) => setBooks((list) => list?.map((b) => (b.id === updated.id ? updated : b)) ?? null);
 
   if (book && chapterId) {
-    return <ChapterEditor key={chapterId} scope={scope} bookId={book.id} chapterId={chapterId} onBack={() => {
+    return <ChapterEditor key={chapterId} scope={scope} bookId={book.id} chapterId={chapterId} linkSourceIds={linkSourceIds} onBack={() => {
       setChapterId(null);
       void reload();
     }} />;
@@ -299,10 +303,11 @@ interface EditSection {
  * Edits one chapter of the source: its sections in reading order, each with a heading level (the tree comes from the
  * levels) and a markdown body. Nothing is sent until Save, which sends the whole chapter.
  */
-function ChapterEditor({ scope, bookId, chapterId, onBack }: {
+function ChapterEditor({ scope, bookId, chapterId, linkSourceIds, onBack }: {
   scope: RulesScope;
   bookId: string;
   chapterId: string;
+  linkSourceIds: string[];
   onBack: () => void;
 }) {
   const [title, setTitle] = useState("");
@@ -370,8 +375,8 @@ function ChapterEditor({ scope, bookId, chapterId, onBack }: {
         className={cn(inputClass, "text-lg font-semibold")}
       />
       <p className="text-xs text-slate-500">
-        Write in markdown. Link content with [Name](trait:id), (power:id), (item:id), (race:id), (job:id), or (creature:id);
-        the reader shows them as cards.
+        Link content finds creatures, traits, powers, items, races, and jobs: on their own line they show as cards
+        in the reader, inside a sentence as links.
       </p>
       {sections === null ? (
         <p className="text-sm text-slate-500">Loading…</p>
@@ -399,13 +404,16 @@ function ChapterEditor({ scope, bookId, chapterId, onBack }: {
                 <button type="button" aria-label="Move down" disabled={i === sections.length - 1} onClick={() => change((list) => swap(list, i, i + 1))} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30"><ArrowDown size={15} /></button>
                 <button type="button" aria-label="Delete section" onClick={() => change((list) => list.filter((_, j) => j !== i))} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button>
               </div>
-              <textarea
-                value={s.body}
-                onChange={(e) => edit(i, { body: e.target.value })}
-                rows={Math.min(14, Math.max(3, s.body.split("\n").length + 1))}
-                aria-label="Section text"
-                className={cn(inputClass, "mt-2 resize-y font-mono text-sm")}
-              />
+              <div className="mt-2">
+                <RichTextEditor
+                  value={s.body}
+                  onChange={(body) => edit(i, { body })}
+                  label="Section text"
+                  minHeight={96}
+                  linkSourceIds={linkSourceIds}
+                  tables
+                />
+              </div>
               <button
                 type="button"
                 onClick={() => change((list) => [...list.slice(0, i + 1), { key: crypto.randomUUID(), title: "", level: s.level, body: "" }, ...list.slice(i + 1)])}

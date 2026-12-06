@@ -202,6 +202,44 @@ export interface CharacterDto {
   skills: CharacterSkillDto[];
   traits: CharacterTraitDto[];
   powers: CharacterPowerDto[];
+  companions: CharacterCompanionDto[];
+  characterNotes: CharacterNoteDto[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CompanionKind = "COMPANION" | "PET" | "SUMMON" | "MOUNT" | "FAMILIAR";
+
+/** A summon, pet, mount, or familiar: its own stats (copied from {@code creature} when picked) and current values. */
+export interface CharacterCompanionDto {
+  id: string;
+  creature: NamedRef | null;
+  name: string;
+  kind: CompanionKind;
+  active: boolean;
+  hp: number;
+  wp: number | null;
+  mp: number;
+  ep: number;
+  prio: number;
+  movement: number;
+  pd: number;
+  md: number;
+  currentHp: number;
+  currentWp: number | null;
+  currentMp: number;
+  currentEp: number;
+  notes: string;
+  sortOrder: number;
+}
+
+/** One of the player's notes on a character (markdown body). */
+export interface CharacterNoteDto {
+  id: string;
+  title: string;
+  body: string;
+  pinned: boolean;
+  sortOrder: number;
   createdAt: string;
   updatedAt: string;
 }

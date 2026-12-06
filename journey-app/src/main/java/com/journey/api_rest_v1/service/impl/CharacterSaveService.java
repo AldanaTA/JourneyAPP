@@ -83,6 +83,7 @@ public class CharacterSaveService {
     private final PowerRepository powerRepository;
     private final ContentSourceRepository sourceRepository;
     private final CharacterInventoryServiceImpl inventoryService;
+    private final CharacterCompanionNoteService companionNoteService;
     private final CharacterAccess access;
     private final CharacterAssembler assembler;
     private final CurrentUser currentUser;
@@ -101,6 +102,7 @@ public class CharacterSaveService {
             PowerRepository powerRepository,
             ContentSourceRepository sourceRepository,
             CharacterInventoryServiceImpl inventoryService,
+            CharacterCompanionNoteService companionNoteService,
             CharacterAccess access,
             CharacterAssembler assembler,
             CurrentUser currentUser,
@@ -119,6 +121,7 @@ public class CharacterSaveService {
         this.powerRepository = powerRepository;
         this.sourceRepository = sourceRepository;
         this.inventoryService = inventoryService;
+        this.companionNoteService = companionNoteService;
         this.access = access;
         this.assembler = assembler;
         this.currentUser = currentUser;
@@ -274,7 +277,11 @@ public class CharacterSaveService {
         // 6. Inventory.
         if (r.inventory() != null) inventoryService.replaceAll(characterId, r.inventory());
 
-        // 7. The totals.
+        // 7. Companions and notes.
+        if (r.companions() != null) companionNoteService.replaceCompanions(characterId, r.companions());
+        if (r.character_notes() != null) companionNoteService.replaceNotes(characterId, r.character_notes());
+
+        // 8. The totals.
         access.requireWithinBudget(characterId);
         if (races.size() > 1) {
             int racial = assembler.budget(characterId).racialTraitCost();

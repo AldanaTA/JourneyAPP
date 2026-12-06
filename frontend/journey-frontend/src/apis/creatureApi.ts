@@ -1,4 +1,4 @@
-import type { CreaturePage, CreatureTypeInfo, StatusConditionInfo } from "../models/Creature";
+import type { Creature, CreaturePage, CreatureTypeInfo, StatusConditionInfo } from "../models/Creature";
 import type { RaceSize } from "../models/Race";
 import { authorizedFetch } from "../auth/session";
 
@@ -17,6 +17,8 @@ export interface CreatureFilterRequest {
   page: number;
   size: number;
   name: string | null;
+  /** Only creatures from these sources; empty or absent = every source the caller can read. */
+  sourceIds?: string[];
 }
 
 
@@ -33,6 +35,13 @@ async function requestCreatures(path: string, init?: RequestInit): Promise<Creat
   }
 
   throw new Error("Creature API returned an unexpected response");
+}
+
+/** One creature (its whole stat block). */
+export async function getCreature(id: string): Promise<Creature> {
+  const response = await authorizedFetch(`/creatures/${encodeURIComponent(id)}`);
+  if (!response.ok) throw new Error(response.status === 404 ? "That creature no longer exists" : "Could not load the creature");
+  return (await response.json()) as Creature;
 }
 
 /** Fetches one page of all creatures, sorted by name. */

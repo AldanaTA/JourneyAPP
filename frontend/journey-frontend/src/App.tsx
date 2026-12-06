@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/use-media-query"
 import type { LucideIcon } from "lucide-react"
 import {
+  ArrowLeft,
   BookOpenText,
   Bug,
   Library,
@@ -14,13 +15,15 @@ import {
   SlidersHorizontal,
   Users,
 } from "lucide-react"
-import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom"
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom"
 import { signOut } from "@/auth/authApi"
 import { useAuthStore } from "@/auth/authStore"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { SelectionReader } from "@/accessibility/SelectionReader"
 import { SpeechBar } from "@/accessibility/SpeechBar"
+import { useFeedbackStore } from "@/sections/feedback/feedbackStore"
+import { ReportBugButton } from "@/sections/feedback/ReportBugButton"
 // Applies the saved theme, text size, and motion preference (side effect on import).
 import "@/settings/preferences"
 import {
@@ -122,7 +125,9 @@ function RedirectToSignIn() {
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [feedbackOpen, setFeedbackOpen] = useState(false)
+  const feedbackOpen = useFeedbackStore((state) => state.open)
+  const showFeedback = useFeedbackStore((state) => state.show)
+  const hideFeedback = useFeedbackStore((state) => state.hide)
   const isDesktop = useMediaQuery(DESKTOP_QUERY)
   const status = useAuthStore((state) => state.status)
   const user = useAuthStore((state) => state.user)
@@ -144,7 +149,14 @@ function App() {
   if (!user) {
     const signedOutPage = (page: ReactNode) => (
       <main id="main-content" className="flex min-h-dvh items-start justify-center bg-page px-4 py-10 text-slate-900 sm:items-center">
-        <div className="w-full">{page}</div>
+        <div className="w-full">
+          <div className="mx-auto mb-4 max-w-md">
+            <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-violet-700 hover:text-violet-900">
+              <ArrowLeft size={16} /> Back to home
+            </Link>
+          </div>
+          {page}
+        </div>
       </main>
     )
     return (
@@ -193,7 +205,7 @@ function App() {
       label: "Report a bug",
       icon: Bug,
       description: "Or send feedback and ideas",
-      onSelect: closeMenuAnd(() => setFeedbackOpen(true)),
+      onSelect: closeMenuAnd(showFeedback),
     },
     {
       label: "Sign out",
@@ -299,6 +311,7 @@ function App() {
                   </NavLink>
                 ))}
               </nav>
+              <ReportBugButton />
             </header>
 
             <main id="main-content" tabIndex={-1} className="flex-1 bg-page px-6 py-6 focus:outline-none">
@@ -351,6 +364,7 @@ function App() {
                 </NavLink>
               ))}
             </nav>
+            <ReportBugButton />
           </header>
 
           <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1000px] flex-1 px-4 py-5 focus:outline-none sm:px-6 sm:py-6">
@@ -365,7 +379,7 @@ function App() {
       <SelectionReader />
       {feedbackOpen && (
         <Suspense fallback={null}>
-          <FeedbackDialog onClose={() => setFeedbackOpen(false)} />
+          <FeedbackDialog onClose={hideFeedback} />
         </Suspense>
       )}
     </div>

@@ -1,23 +1,14 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, ChevronRight, FilePlus2, FileText, Folder, FolderPlus, Pencil, Search, Trash2 } from "lucide-react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { plainText } from "@/components/markdown/markdownText";
+import { RichTextEditor } from "@/components/markdown/RichTextEditor";
 import type { CampaignNote, NoteSearchResult, NoteTree } from "@/apis/campaignApi";
 import { createFolder, createNote, deleteFolder, deleteNote, getNote, getNoteTree, searchNotes, updateFolder, updateNote } from "@/apis/campaignApi";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog, EmptyNote, Modal, PrimaryButton, SecondaryButton, inputClass } from "../../characters/editor/ui";
 import { useCampaign } from "../campaignStore";
+import { useCampaignSourceIds } from "../useCampaignSourceIds";
 import { Text } from "../forms/FormKit";
-
-/** Shows entity links ([Name](trait:id)) as plain names; other markdown as usual. */
-function NoteMarkdown({ body }: { body: string }) {
-  const text = body.replace(/\[([^\]]+)\]\((?:trait|power|item|race|job|creature):[^)]*\)/g, "**$1**");
-  return (
-    <div className="space-y-2 text-sm text-slate-800 [&_a]:text-violet-700 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_table]:text-xs [&_td]:border [&_td]:px-2 [&_th]:border [&_th]:px-2 [&_ul]:list-disc [&_ul]:pl-5">
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
-    </div>
-  );
-}
 
 /**
  * The storytellers' notes: folders, search, and a note editor with a preview. {@code compact} for a play window.
@@ -95,7 +86,7 @@ export default function NotesBrowser({ compact = false }: { compact?: boolean })
             <li key={r.id}>
               <button type="button" onClick={() => setNoteId(r.id)} className="block w-full rounded-xl border border-slate-200 bg-surface px-3 py-2 text-left hover:border-violet-300">
                 <span className="block text-sm font-semibold text-slate-900">{r.title}</span>
-                <span className="block text-xs text-slate-500">{r.snippet.replace(/«|»/g, "")}</span>
+                <span className="block text-xs text-slate-500">{plainText(r.snippet.replace(/«|»/g, ""))}</span>
               </button>
             </li>
           ))}
@@ -197,7 +188,7 @@ function NoteEditor({ noteId, folders, onBack, compact }: {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [folderId, setFolderId] = useState("");
-  const [preview, setPreview] = useState(false);
+  const sourceIds = useCampaignSourceIds();
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -233,7 +224,6 @@ function NoteEditor({ noteId, folders, onBack, compact }: {
       <div className="flex items-center justify-between gap-2">
         <button type="button" onClick={onBack} className="flex items-center gap-1 text-sm font-medium text-violet-700"><ArrowLeft size={15} /> Notes</button>
         <span className="flex items-center gap-2">
-          <SecondaryButton className="px-2.5 py-1.5" onClick={() => setPreview(!preview)}>{preview ? "Edit" : "Preview"}</SecondaryButton>
           <PrimaryButton disabled={!dirty || saving} onClick={() => void save()}>Save</PrimaryButton>
         </span>
       </div>
@@ -243,11 +233,15 @@ function NoteEditor({ noteId, folders, onBack, compact }: {
       ) : (
         <>
           <input value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Note title" className={cn(inputClass, "text-lg font-semibold")} />
-          {preview ? (
-            <div className="min-h-[200px] rounded-xl border border-slate-200 bg-surface p-4"><NoteMarkdown body={body} /></div>
-          ) : (
-            <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={compact ? 10 : 18} aria-label="Note text" placeholder="Write in markdown…" className={cn(inputClass, "resize-y font-mono text-sm")} />
-          )}
+          <RichTextEditor
+            key={note.id}
+            value={body}
+            onChange={setBody}
+            label="Note text"
+            placeholder="Plans, encounters, NPCs… Use Link content to add creatures, items, and traits."
+            minHeight={compact ? 200 : 360}
+            linkSourceIds={sourceIds ?? [campaign.id]}
+          />
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
             <label className="flex items-center gap-2">
               Folder

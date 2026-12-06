@@ -42,6 +42,10 @@ public record CharacterDto(
     List<CharacterSkillDto> skills,
     List<CharacterTraitDto> traits,
     List<CharacterPowerDto> powers,
+    /** Summons, pets, mounts, and familiars. */
+    List<CharacterCompanionDto> companions,
+    /** The player's notes, in the player's order. */
+    List<CharacterNoteDto> characterNotes,
     String createdAt,
     String updatedAt
 ) {
