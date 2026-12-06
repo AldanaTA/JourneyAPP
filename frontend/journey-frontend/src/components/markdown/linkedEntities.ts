@@ -31,6 +31,13 @@ function load(type: RuleEntityType, id: string): Promise<void> {
   return promise;
 }
 
+/** Loads one link target (once per page load): its entity, or null when it does not exist or cannot be read. */
+export async function loadLinkedEntity(type: RuleEntityType, id: string): Promise<RuleEntityRef> {
+  const key = `${type}:${id.toLowerCase()}`;
+  if (!cache.has(key)) await load(type, id.toLowerCase());
+  return { type, id, entity: cache.get(key) ?? null } as RuleEntityRef;
+}
+
 /** Looks up a link target; undefined while it is still loading. */
 export type EntityResolver = (type: RuleEntityType, id: string) => RuleEntityRef | undefined;
 

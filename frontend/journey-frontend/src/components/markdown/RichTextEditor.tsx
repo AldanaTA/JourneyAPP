@@ -9,11 +9,15 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ContentLink } from "./ContentLinkPicker";
+import { parseEntityLink } from "@/sections/game-library/rules/ruleLinks";
+import type { RuleEntitySelection } from "@/sections/game-library/rules/ruleLinks";
+import { loadLinkedEntity } from "./linkedEntities";
 import { cleanMarkdown } from "./markdownText";
 import { richTextExtensions } from "./richTextExtensions";
 import "./richText.css";
 
 const ContentLinkPicker = lazy(() => import("./ContentLinkPicker"));
+const RuleEntityDetails = lazy(() => import("@/sections/game-library/rules/RuleEntityCard").then((m) => ({ default: m.RuleEntityDetails })));
 
 const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 const MOD = IS_MAC ? "⌘" : "Ctrl+";
@@ -51,6 +55,7 @@ export function RichTextEditor({
   // The markdown this editor last produced or loaded, to tell our own changes from new text arriving from outside.
   const known = useRef(value);
   const [picking, setPicking] = useState(false);
+  const [details, setDetails] = useState<RuleEntitySelection | null>(null);
 
   const editor = useEditor({
     extensions: richTextExtensions(placeholder),
@@ -60,6 +65,17 @@ export function RichTextEditor({
     shouldRerenderOnTransaction: false,
     editorProps: {
       attributes: { "aria-label": label, "aria-multiline": "true", role: "textbox", class: "rich-text-content" },
+      handleDOMEvents: {
+        // Tapping a linked name (creature, trait, …) shows its details instead of moving the cursor there.
+        mousedown: (_view, event) => {
+          const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+          const target = parseEntityLink(link?.getAttribute("href"));
+          if (!target || event.button !== 0) return false;
+          event.preventDefault();
+          void loadLinkedEntity(target.type, target.id).then((reference) => reference.entity && setDetails(reference as RuleEntitySelection));
+          return true;
+        },
+      },
     },
     onUpdate: ({ editor: e }) => {
       const markdown = cleanMarkdown(e.getMarkdown());
@@ -92,6 +108,11 @@ export function RichTextEditor({
           if (e.target === e.currentTarget) editor?.commands.focus("end");
         }}
       />
+      {details && (
+        <Suspense fallback={null}>
+          <RuleEntityDetails selection={details} onClose={() => setDetails(null)} />
+        </Suspense>
+      )}
       {picking && linkSourceIds && editor && (
         <Suspense fallback={null}>
           <ContentLinkPicker

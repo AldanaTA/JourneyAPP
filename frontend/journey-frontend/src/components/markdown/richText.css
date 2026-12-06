@@ -76,6 +76,8 @@
   color: var(--color-violet-800);
   border-radius: 0.375rem;
   padding: 0 0.3em;
+  /* Tapping one shows its details. */
+  cursor: pointer;
 }
 .rich-text .rich-text-content table {
   width: 100%;

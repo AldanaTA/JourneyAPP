@@ -2,11 +2,11 @@ import { lazy, memo, Suspense, useState } from "react";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import type { RuleAsset } from "@/models/Rules";
+import type { RuleAsset, RuleEntityType } from "@/models/Rules";
 import { AuthImage } from "@/sections/game-library/rules/AuthImage";
 import { isRuleScheme, parseAssetLink, parseEntityLink } from "@/sections/game-library/rules/ruleLinks";
 import type { RuleEntityRef, RuleEntitySelection } from "@/sections/game-library/rules/ruleLinks";
-import { useLinkedEntities } from "./linkedEntities";
+import { loadLinkedEntity, useLinkedEntities } from "./linkedEntities";
 import type { EntityResolver } from "./linkedEntities";
 
 const RuleEntityCard = lazy(() => import("@/sections/game-library/rules/RuleEntityCard").then((m) => ({ default: m.RuleEntityCard })));
@@ -99,8 +99,13 @@ export const Markdown = memo(function Markdown({ body, variant = "note", resolve
   const open = onOpenEntity ?? setSelection;
   const reader = variant === "reader";
 
-  const openRef = (reference: RuleEntityRef | undefined) => {
-    if (reference?.entity) open(reference as RuleEntitySelection);
+  /** Opens a link's details; one tapped before it finished loading opens once it has. */
+  const openRef = (type: RuleEntityType, id: string, reference: RuleEntityRef | undefined) => {
+    if (reference) {
+      if (reference.entity) open(reference as RuleEntitySelection);
+      return;
+    }
+    void loadLinkedEntity(type, id).then((loaded) => loaded.entity && open(loaded as RuleEntitySelection));
   };
 
   const components: Components = {
@@ -131,7 +136,7 @@ export const Markdown = memo(function Markdown({ body, variant = "note", resolve
         return (
           <button
             type="button"
-            onClick={() => openRef(reference)}
+            onClick={() => openRef(target.type, target.id, reference)}
             className="font-medium text-violet-700 underline decoration-violet-300 underline-offset-2 hover:text-violet-900"
           >
             {children}
