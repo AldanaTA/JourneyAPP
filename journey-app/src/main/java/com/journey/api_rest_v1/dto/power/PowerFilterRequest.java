@@ -24,7 +24,16 @@ public record PowerFilterRequest(
     String epOperator,
     String name,
     /** Only content from these sources (the character\'s chosen books); empty = every source. */
-    List<String> sourceIds
+    List<String> sourceIds,
+    /*
+     * Components (V, O, S, D, C): true = only powers with the component, false = only powers without it (e.g. no
+     * Verbal while Silenced, no Sight while Blinded), null = either.
+     */
+    Boolean verbal,
+    Boolean sight,
+    Boolean somatic,
+    Boolean distinct,
+    Boolean concentration
 ) {
     public boolean getMatchAll() {
         return matchAll != null && matchAll;

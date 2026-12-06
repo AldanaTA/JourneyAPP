@@ -23,6 +23,14 @@ export interface PowerFilterRequest {
   name: string | null;
   /** Only content from these sources (e.g. a character's chosen books); omitted = every source. */
   sourceIds?: string[];
+  /**
+   * Components (V, O, S, D, C): true = only powers with it, false = only powers without it, omitted or null = either.
+   */
+  verbal?: boolean | null;
+  sight?: boolean | null;
+  somatic?: boolean | null;
+  distinct?: boolean | null;
+  concentration?: boolean | null;
 }
 
 

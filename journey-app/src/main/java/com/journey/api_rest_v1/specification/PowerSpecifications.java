@@ -58,6 +58,17 @@ public final class PowerSpecifications {
         return (root, query, cb) -> cb.equal(root.get("type"), type);
     }
 
+    /**
+     * Powers with (required = true) or without (required = false) a component; any power when required is null.
+     * fieldName is the Power field: verbal, sight, somatic, isDistinct, or concentration.
+     */
+    public static Specification<Power> withComponent(String fieldName, Boolean required) {
+        if (required == null) {
+            return (root, query, cb) -> cb.conjunction();
+        }
+        return (root, query, cb) -> cb.equal(root.get(fieldName), required);
+    }
+
     public static Specification<Power> withResourceFilter(String fieldName, String operator, Integer value) {
         if (fieldName == null || fieldName.isBlank() || value == null) {
             return (root, query, cb) -> cb.conjunction();

@@ -4,7 +4,8 @@ import { createPortal } from "react-dom";
 import type { FormEvent } from "react";
 import type { Operator, PowerFilterRequest } from "@/apis/powerApi";
 import type { PowerCategory, PowerType } from "@/models/Power";
-import { formatPowerCategory } from "../powers/powerFormatters";
+import { POWER_COMPONENTS, formatPowerCategory } from "../powers/powerFormatters";
+import type { PowerComponentFilterKey } from "../powers/powerFormatters";
 
 const powerTypeOptions: PowerType[] = ["Destruction", "Support", "Sabotage", "Utility"];
 const powerCategoryOptions: PowerCategory[] = [
@@ -30,6 +31,31 @@ const costFields: Array<{ label: string; key: CostKey; opKey: OperatorKey }> = [
   { label: "EP", key: "epCost", opKey: "epOperator" },
 ];
 
+/** Whether a power must have a component, must not have it, or either. */
+type ComponentChoice = "any" | "with" | "without";
+
+const componentChoices: Array<{ value: ComponentChoice; label: string }> = [
+  { value: "any", label: "Any" },
+  { value: "with", label: "With" },
+  { value: "without", label: "Without" },
+];
+
+const noComponents: Record<PowerComponentFilterKey, ComponentChoice> = {
+  verbal: "any", sight: "any", somatic: "any", distinct: "any", concentration: "any",
+};
+
+function choiceFromRequest(value: boolean | null | undefined): ComponentChoice {
+  if (value === true) return "with";
+  if (value === false) return "without";
+  return "any";
+}
+
+function requestFromChoice(choice: ComponentChoice): boolean | null {
+  if (choice === "with") return true;
+  if (choice === "without") return false;
+  return null;
+}
+
 /** The filters edited inside the sheet (everything except the name search). */
 interface PowerFilterState {
   type: PowerType | "";
@@ -45,6 +71,7 @@ interface PowerFilterState {
   mpOperator: Operator;
   epCost: number | "";
   epOperator: Operator;
+  components: Record<PowerComponentFilterKey, ComponentChoice>;
 }
 
 interface PowerFilterProps {
@@ -68,6 +95,7 @@ const initialState: PowerFilterState = {
   mpOperator: "lte",
   epCost: "",
   epOperator: "lte",
+  components: noComponents,
 };
 
 /** Rebuilds sheet state from a previously applied request. */
@@ -87,6 +115,13 @@ function stateFromRequest(request: PowerFilterRequest | null | undefined): Power
     mpOperator: request.mpOperator,
     epCost: request.epCost ?? "",
     epOperator: request.epOperator,
+    components: {
+      verbal: choiceFromRequest(request.verbal),
+      sight: choiceFromRequest(request.sight),
+      somatic: choiceFromRequest(request.somatic),
+      distinct: choiceFromRequest(request.distinct),
+      concentration: choiceFromRequest(request.concentration),
+    },
   };
 }
 
@@ -94,7 +129,8 @@ function stateFromRequest(request: PowerFilterRequest | null | undefined): Power
 function countActiveFilters(state: PowerFilterState): number {
   return (state.type ? 1 : 0)
     + (state.categories.length > 0 ? 1 : 0)
-    + costFields.filter(({ key }) => state[key] !== "").length;
+    + costFields.filter(({ key }) => state[key] !== "").length
+    + Object.values(state.components).filter((choice) => choice !== "any").length;
 }
 
 /** Combines sheet state and search text into an API request, or null when nothing is filtered. */
@@ -119,13 +155,19 @@ function buildRequest(state: PowerFilterState, search: string): PowerFilterReque
     epCost: state.epCost === "" ? null : state.epCost,
     epOperator: state.epOperator,
     name: name || null,
+    verbal: requestFromChoice(state.components.verbal),
+    sight: requestFromChoice(state.components.sight),
+    somatic: requestFromChoice(state.components.somatic),
+    distinct: requestFromChoice(state.components.distinct),
+    concentration: requestFromChoice(state.components.concentration),
   };
 }
 
 /**
  * Search bar plus a filter sheet for powers.
  * Typing searches automatically after a short pause (or immediately on Enter); the sheet holds
- * power type, categories and resource costs, which apply when "Apply" is tapped.
+ * power type, categories, resource costs, and components (with or without each of V, O, S, D, C),
+ * which apply when "Apply" is tapped.
  */
 export function PowerFilter({ onApply, initialFilters = null }: PowerFilterProps) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -220,6 +262,11 @@ export function PowerFilter({ onApply, initialFilters = null }: PowerFilterProps
   /** Updates the comparison operator for one cost draft field. */
   const updateOperator = (field: OperatorKey, value: Operator) => {
     setDraft((current) => ({ ...current, [field]: value }));
+  };
+
+  /** Sets whether powers must have a component, must not have it, or either. */
+  const updateComponent = (key: PowerComponentFilterKey, choice: ComponentChoice) => {
+    setDraft((current) => ({ ...current, components: { ...current.components, [key]: choice } }));
   };
 
   /** Resets every draft filter in the sheet (applied on "Apply"). */
@@ -390,6 +437,44 @@ export function PowerFilter({ onApply, initialFilters = null }: PowerFilterProps
                   </div>
                 ))}
               </div>
+
+              <fieldset className="space-y-2">
+                <legend className="mb-2 block text-sm font-medium text-slate-700">Components</legend>
+                {POWER_COMPONENTS.map(({ filterKey, letter, name }) => (
+                  <div key={filterKey} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                    <span id={`power-filter-component-${filterKey}`} className="text-sm text-slate-700">
+                      <span className="inline-block w-5 font-semibold">{letter}</span>
+                      {name}
+                    </span>
+                    <div
+                      role="group"
+                      aria-labelledby={`power-filter-component-${filterKey}`}
+                      className="flex overflow-hidden rounded-lg border border-slate-200"
+                    >
+                      {componentChoices.map(({ value, label }) => {
+                        const selected = draft.components[filterKey] === value;
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            aria-pressed={selected}
+                            aria-label={`${label}${value === "any" ? "" : ` ${name}`}`}
+                            onClick={() => updateComponent(filterKey, value)}
+                            className={[
+                              "min-h-9 px-3 text-xs font-medium transition [&:not(:first-child)]:border-l [&:not(:first-child)]:border-slate-200",
+                              selected
+                                ? "bg-violet-100 text-violet-700"
+                                : "bg-surface text-slate-600 hover:bg-slate-100",
+                            ].join(" ")}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </fieldset>
             </div>
 
             <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-100 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">

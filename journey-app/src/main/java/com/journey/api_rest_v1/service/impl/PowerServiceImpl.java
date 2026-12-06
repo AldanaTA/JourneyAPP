@@ -256,6 +256,13 @@ public class PowerServiceImpl implements PowerService {
                 PowerSpecifications.withResourceFilter("epCost", request.getEpOperator(), request.epCost()));
         }
 
+        specification = specification
+                .and(PowerSpecifications.withComponent("verbal", request.verbal()))
+                .and(PowerSpecifications.withComponent("sight", request.sight()))
+                .and(PowerSpecifications.withComponent("somatic", request.somatic()))
+                .and(PowerSpecifications.withComponent("isDistinct", request.distinct()))
+                .and(PowerSpecifications.withComponent("concentration", request.concentration()));
+
         boolean searchByName = request.name() != null && !request.name().isBlank();
 
         Pageable pageable = PageRequest.of(
