@@ -7,6 +7,7 @@
 #   dev/dev.sh web [--lan]             restart the web server
 #   dev/dev.sh status                  what is running, and its memory
 #   dev/dev.sh logs [api|db|redis|mailpit|agents|web]
+#   dev/dev.sh seed                    add test accounts, content, characters, and campaigns (dev/seed/seed.sql)
 #   dev/dev.sh reset                   stop everything and delete the dev database
 set -euo pipefail
 
@@ -161,12 +162,30 @@ case "$cmd" in
       compose --profile agents logs -f --tail 100 "$@"
     fi
     ;;
+  seed)
+    require_docker
+    compose ps --status running --services | grep -qx db || die "The dev database is not running: run dev/dev.sh up first."
+    psql_dev() { compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" "$@"; }
+    [[ "$(psql_dev -Atc "SELECT EXISTS (SELECT 1 FROM pg_tables WHERE tablename = 'users') AND EXISTS (SELECT 1 FROM users WHERE is_head_admin)")" == t ]] \
+      || die "The API has not set up the database yet: run dev/dev.sh up first."
+    if [[ "$(psql_dev -Atc "SELECT EXISTS (SELECT 1 FROM auth_identities WHERE provider = 'password' AND provider_subject = 'sage')")" == t ]]; then
+      say "The dev database already has the test data (dev/dev.sh reset, then up and seed, starts it over)."
+      exit 0
+    fi
+    say "Adding test data..."
+    # One transaction: if anything fails, nothing is added.
+    psql_dev -q -1 -v ON_ERROR_STOP=1 -v seed_password="$ADMIN_PASSWORD" -f - <"$DEV_DIR/seed/seed.sql"
+    # The API caches content in Redis; clear it so the new content shows at once.
+    if compose ps --status running --services | grep -qx redis; then compose exec -T redis redis-cli FLUSHALL >/dev/null; fi
+    say "Done. Sign in as sage (storyteller), quill (co-storyteller), rowan, mira, tobin (players), helper (admin),"
+    say "or blocked (a blocked account), all with the password ${ADMIN_PASSWORD}."
+    ;;
   reset)
     read -r -p "Delete the dev database and everything in it? [y/N] " answer
     [[ "$answer" == [yY] ]] || exit 0
     stop_web
     compose --profile agents down -v
-    say "Dev database deleted. dev/dev.sh up starts fresh."
+    say "Dev database deleted. dev/dev.sh up starts fresh (then dev/dev.sh seed adds the test data)."
     ;;
   *)
     sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'

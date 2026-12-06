@@ -39,6 +39,39 @@ dev/dev.sh web             # restart the web server
 dev/dev.sh reset           # stop everything and delete the dev database (asks first)
 ```
 
+## Test data
+
+A new dev database only has the head admin and the rules' built-in tables (skills, damage types, ...). To fill it
+with made-up content for testing:
+
+```bash
+dev/dev.sh up              # the API must have started once (it creates the tables and the admin)
+dev/dev.sh seed            # adds the test data, once; run it again and it does nothing
+```
+
+To start over: `dev/dev.sh reset`, `dev/dev.sh up`, `dev/dev.sh seed`.
+
+Every test account uses the dev admin password (`journey-dev-password`):
+
+| Sign in as | Who | Has |
+|---|---|---|
+| `sage` | storyteller | runs The Ashen Road: its own trait, power, item, creature, and rules book, notes in folders, chat with rolls and whispers |
+| `quill` | co-storyteller | of The Ashen Road |
+| `rowan` | player | Kestrel Vane (pet, mount, notes) and Wren Mistvale (summons); in both campaigns; the only owner of the Sunken Archive book |
+| `mira` | player and storyteller | Isolde Fenmarrow in The Ashen Road; runs Whispering Fen (closed to new players) |
+| `tobin` | player | Grum Stonefist (badly hurt in the campaign) and a draft character |
+| `helper` | admin (not head admin) | feedback reports to read |
+| `blocked` | blocked account | sign-in is refused with a reason |
+
+The compendium gets races, jobs, traits, powers, items, and creatures in Core and Calthora (with every item type,
+derived and magic weapons, and creatures that use traits and powers), generated filler so lists are long enough to
+scroll and page, and rules chapters with content cards and links. Characters are made to meet the creation rules,
+so they can be edited and saved in the app.
+
+The data is in `dev/seed/seed.sql`: content is written by name (`{{creature:Dire Wolf}}` becomes a link), through
+small helper functions at the top of the file. It runs in one transaction, so if anything in it fails, nothing is
+added. When a migration changes a table the seed writes to, update the seed with it.
+
 ## Addresses and sign-in
 
 | | |
