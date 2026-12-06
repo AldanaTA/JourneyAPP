@@ -10,6 +10,7 @@ import { useBudget, useDraft, useReadOnly, useStats, useUpdate } from "../hooks"
 import { usePlay } from "../playContext";
 import { POWER_COST, effectivePower, powerLevelCost, spendCapacities } from "../rules";
 import { ConfirmDialog, EmptyNote, Fab, Panel } from "../ui";
+import { describePowerComponents, formatPowerComponents } from "../../../compendium/components/powers/powerFormatters";
 
 const PowerPicker = lazy(() => import("../pickers/PowerPicker"));
 
@@ -45,11 +46,6 @@ function powerCost(f: PowerFields): string {
     f.tpCost !== null ? `${f.tpCost} TP` : null,
   ].filter(Boolean);
   return costs.join(" · ") || "None";
-}
-
-function components(f: PowerFields): string | null {
-  const list = [f.verbal && "Verbal", f.somatic && "Somatic", f.sight && "Sight"].filter(Boolean);
-  return list.length ? list.join(", ") : null;
 }
 
 type Dialog =
@@ -162,8 +158,9 @@ export default function PowersTab() {
                       {f.range && <span>Range {f.range}</span>}
                       {f.area && <span>Area {f.area}</span>}
                       {f.duration && <span>Duration {f.duration}</span>}
-                      {f.concentration && <span>Concentration</span>}
-                      {components(f) && <span>{components(f)}</span>}
+                      {formatPowerComponents(f) && (
+                        <span title={describePowerComponents(f) ?? undefined}>Components {formatPowerComponents(f)}</span>
+                      )}
                     </div>
                     <DetailText label="Material components" text={f.materialComponents} />
                     <DetailText label="Effect" text={f.effect} />

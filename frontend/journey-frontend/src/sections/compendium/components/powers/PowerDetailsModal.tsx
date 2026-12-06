@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { ReadAloudButton } from "@/accessibility/ReadAloudButton";
 import { createPortal } from "react-dom";
 import type { Power } from "../../../../models/Power";
-import { formatPowerCategory, formatPowerCost, meaningfulText } from "./powerFormatters";
+import { describePowerComponents, formatPowerCategory, formatPowerCost, formatPowerComponents, meaningfulText } from "./powerFormatters";
 
 interface PowerDetailsModalProps {
   power: Power;
@@ -38,11 +38,9 @@ export function PowerDetailsModal({ power, isOpen, onClose }: PowerDetailsModalP
   const empowerEffect = meaningfulText(power.empowerEffect);
   const lvlUpEffect = meaningfulText(power.lvlUpEffect);
 
-  const componentString = [
-    power.verbal ? "V" : null,
-    power.sight ? "O" : null,
-    power.somatic ? "S" : null,
-  ].filter(Boolean).join(", ") || "—";
+  // V, O, S, D, C as the rules write them; concentration is one of the components.
+  const componentString = formatPowerComponents(power) ?? "—";
+  const componentNames = describePowerComponents(power) ?? "No components";
 
   // Portaled to <body> so ancestors with backdrop-filter/transform cannot trap the fixed overlay.
   return createPortal(
@@ -85,7 +83,6 @@ export function PowerDetailsModal({ power, isOpen, onClose }: PowerDetailsModalP
           <span className="rounded-full bg-slate-800 px-2 py-1">LVL {power.lvl ?? "—"}</span>
           <span className="rounded-full bg-slate-800 px-2 py-1">{power.type}</span>
           <span className="rounded-full bg-slate-800 px-2 py-1">{cost.length > 0 ? cost.join(" • ") : "No cost"}</span>
-          {power.concentration && <span className="rounded-full bg-slate-800 px-2 py-1">Concentration</span>}
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-3 text-sm text-slate-200">
@@ -99,7 +96,8 @@ export function PowerDetailsModal({ power, isOpen, onClose }: PowerDetailsModalP
             <span className="font-medium text-slate-300">Duration:</span> {power.duration ?? "—"}
           </div>
           <div>
-            <span className="font-medium text-slate-300">Components:</span> {componentString}
+            <span className="font-medium text-slate-300">Components:</span>{" "}
+            <span title={componentNames} aria-label={componentNames}>{componentString}</span>
           </div>
           <div className="col-span-2 sm:col-span-1">
             <span className="font-medium text-slate-300">Material:</span> {power.materialComponents ?? "—"}
