@@ -82,9 +82,26 @@ added. When a migration changes a table the seed writes to, update the seed with
 | Agents | http://localhost:8801 |
 | Postgres | `localhost:5433`, database `journey`, user `journey` / `journey-dev` |
 
-Using VS Code Remote SSH, forward port 5173 (and 8025 for emails) to open them on your own computer. To open the
-app from another machine on the network instead, start it with `dev/dev.sh up --lan` (only the web server is
-exposed; it passes API calls on).
+Using VS Code Remote SSH, forward port 5173 (and 8025 for emails) to open them on your own computer.
+
+### Testing on phones and other devices
+
+By default the web server only answers on this machine. To open it from other devices on the same network:
+
+```bash
+dev/dev.sh web --lan       # now (or dev/dev.sh up --lan)
+dev/dev.sh web --local     # back to this machine only
+```
+
+`up`, `web`, and `status` print the address to use on the other device, e.g. `http://192.168.40.105:5173`. To keep it
+open every time, put `DEV_WEB_LAN=true` in `dev/.env`; `--local` still overrides it for one run. `up` restarts the web
+server when it is running the other way.
+
+Only the web server is opened; it passes API calls on, and signing in works over plain http. The API, database, and
+emails stay on this machine, and links in emails (password resets) still point at `localhost`. If another device
+cannot connect, check that it is on the same network and that a firewall on this machine allows the port
+(`sudo ufw allow 5173/tcp` when ufw is on). Anyone on the network can then reach the app and its test accounts, so use
+it on a network you trust.
 
 ## Settings
 
