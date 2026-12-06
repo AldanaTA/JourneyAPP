@@ -5,6 +5,8 @@ export type CompendiumCategory = "Races" | "Powers" | "Traits" | "Jobs" | "Items
 interface CategorySelectorProps {
   value: CompendiumCategory;
   onChange: (category: CompendiumCategory) => void;
+  /** Only these tabs (e.g. no Rules where only content can be picked). */
+  only?: CompendiumCategory[];
 }
 
 const categories: Array<{ label: CompendiumCategory; icon: typeof Sparkles }> = [
@@ -17,11 +19,11 @@ const categories: Array<{ label: CompendiumCategory; icon: typeof Sparkles }> = 
   { label: "Creatures", icon: Swords },
 ];
 
-export function CategorySelector({ value, onChange }: CategorySelectorProps) {
+export function CategorySelector({ value, onChange, only }: CategorySelectorProps) {
   return (
     <div className="overflow-x-auto pb-1">
       <div className="flex min-w-max gap-2 rounded-xl bg-slate-100 p-1.5 md:justify-center">
-        {categories.map(({ label, icon: Icon }) => {
+        {categories.filter((c) => !only || only.includes(c.label)).map(({ label, icon: Icon }) => {
           const isActive = value === label;
 
           return (

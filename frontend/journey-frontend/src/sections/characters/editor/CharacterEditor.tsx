@@ -318,6 +318,8 @@ function EditorHeader({ readOnly, showJobPoints, quickSave }: { readOnly: boolea
   const back = useReturnTo();
   const name = useDraftStore((state) => state.draft?.name);
   const id = useDraftStore((state) => state.draft?.id);
+  // A campaign character looks things up in the campaign's pull-out (chat and search), not here.
+  const inCampaign = useDraftStore((state) => Boolean(state.draft?.campaignId));
   const saving = useDraftStore((state) => state.saving);
   const saveError = useDraftStore((state) => state.saveError);
   const save = useDraftStore((state) => state.save);
@@ -404,6 +406,7 @@ function EditorHeader({ readOnly, showJobPoints, quickSave }: { readOnly: boolea
         >
           {b.expRemaining} EXP left
         </button>
+        {!inCampaign && (
         <button
           type="button"
           onClick={() => setLookingUp(true)}
@@ -413,6 +416,7 @@ function EditorHeader({ readOnly, showJobPoints, quickSave }: { readOnly: boolea
         >
           <SearchIcon size={16} />
         </button>
+        )}
         {canExport && (
           <button
             type="button"

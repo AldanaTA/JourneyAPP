@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Dices, EyeOff, MessageSquare, Send, Swords, Trash2 } from "lucide-react";
 import type { ChatMessage } from "@/apis/campaignApi";
-import { deleteMessage, sendCombatEvent, sendMessage, sendRoll } from "@/apis/campaignApi";
+import { deleteMessage, sendMessage, sendRoll } from "@/apis/campaignApi";
 import { useAuthStore } from "@/auth/authStore";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
@@ -26,7 +26,7 @@ function time(iso: string) {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-/** The campaign chat: everything so far (older on request), and a box to talk, roll, or log combat. */
+/** The campaign chat: everything so far (older on request), and a box to talk or roll. */
 export default function ChatTool() {
   const messages = useChatStore((state) => state.messages);
   const loading = useChatStore((state) => state.loading);
@@ -129,7 +129,7 @@ function MessageLine({ message: m }: { message: ChatMessage }) {
   );
 }
 
-type Mode = "say" | "roll" | "combat";
+type Mode = "say" | "roll";
 
 function Composer() {
   const campaign = useCampaign();
@@ -145,9 +145,6 @@ function Composer() {
   const [rating, setRating] = useState("50");
   const [modifier, setModifier] = useState("0");
   const [formula, setFormula] = useState("1d6");
-  const [event, setEvent] = useState("damage");
-  const [target, setTarget] = useState("");
-  const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -174,15 +171,6 @@ function Composer() {
         await sendRoll(campaign.id, rollKind === "skill"
           ? { label: label.trim() || undefined, skill_rating: Number(rating) || 0, modifier: Number(modifier) || 0, ...whisperBody }
           : { label: label.trim() || undefined, formula, ...whisperBody });
-      } else {
-        const n = Number(amount);
-        const summary = text.trim() || [target.trim(), event, amount ? String(n) : ""].filter(Boolean).join(" ");
-        if (!summary) return;
-        await sendCombatEvent(campaign.id, {
-          event, summary, details: { target: target.trim() || undefined, amount: amount ? n : undefined }, ...whisperBody,
-        });
-        setText("");
-        setAmount("");
       }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not send");
@@ -201,7 +189,7 @@ function Composer() {
       className="space-y-2 border-t border-slate-200 bg-surface p-2"
     >
       <div className="flex flex-wrap items-center gap-1">
-        {([["say", "Say", MessageSquare], ["roll", "Roll", Dices], ["combat", "Combat", Swords]] as const).map(([value, name, Icon]) => (
+        {([["say", "Say", MessageSquare], ["roll", "Roll", Dices]] as const).map(([value, name, Icon]) => (
           <button key={value} type="button" onClick={() => setMode(value)} aria-pressed={mode === value}
             className={cn("flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold", mode === value ? "keep-dark bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100")}>
             <Icon size={13} /> {name}
@@ -245,20 +233,10 @@ function Composer() {
           )}
         </div>
       )}
-      {mode === "combat" && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <select value={event} onChange={(e) => setEvent(e.target.value)} aria-label="Combat event" className={small}>
-            {["damage", "healing", "condition", "turn", "other"].map((v) => <option key={v} value={v}>{v}</option>)}
-          </select>
-          <input value={target} onChange={(e) => setTarget(e.target.value)} placeholder="Target" aria-label="Target" className={cn(small, "min-w-0 flex-1")} />
-          <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" inputMode="numeric" aria-label="Amount" className={cn(small, "w-20")} />
-        </div>
-      )}
-
       <div className="flex gap-1.5">
-        {mode !== "roll" && (
-          <input value={text} onChange={(e) => setText(e.target.value)} aria-label={mode === "say" ? "Message" : "Summary"}
-            placeholder={mode === "say" ? (whisper ? "Whisper…" : "Message…") : "What happened (optional)"} className={cn(inputClass, "py-1.5")} />
+        {mode === "say" && (
+          <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Message"
+            placeholder={whisper ? "Whisper…" : "Message…"} className={cn(inputClass, "py-1.5")} />
         )}
         <button type="submit" disabled={busy} aria-label="Send"
           className={cn("flex shrink-0 items-center justify-center gap-1 rounded-lg bg-violet-600 px-3 text-sm font-semibold text-white hover:brightness-90 disabled:opacity-50", mode === "roll" && "flex-1 py-2")}>
