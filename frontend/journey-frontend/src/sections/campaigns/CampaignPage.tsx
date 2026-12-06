@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from "react";
 import { ArrowLeft, Hammer, Swords } from "lucide-react";
 import { createPortal } from "react-dom";
+import { ReportBugButton } from "../feedback/ReportBugButton";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
@@ -89,6 +90,7 @@ export default function CampaignPage() {
             ))}
           </div>
         )}
+        <ReportBugButton />
       </header>
 
       {error ? (
