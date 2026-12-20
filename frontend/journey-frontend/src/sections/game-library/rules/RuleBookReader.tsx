@@ -9,6 +9,8 @@ import { ReadAloudButton } from "@/accessibility/ReadAloudButton";
 import { Spinner } from "@/components/ui/spinner";
 import { NoContent } from "../../compendium/components/NoContent";
 import { RuleContents } from "./RuleContents";
+import { originLabel, readerOrigin } from "./readerOrigin";
+import type { ReaderOrigin } from "./readerOrigin";
 import { RuleEntityDetails } from "./RuleEntityCard";
 import { RuleMarkdown } from "./RuleMarkdown";
 import { RuleSearch } from "./RuleSearch";
@@ -17,6 +19,8 @@ import { MAIN_HEADING_DEPTH, pageOfSlug, paginateChapter } from "./rulePages";
 import type { RulePage } from "./rulePages";
 import { sectionAnchorId } from "./ruleLinks";
 import type { RuleEntitySelection } from "./ruleLinks";
+import { lockBodyScroll } from "@/lib/bodyScrollLock";
+import { ReportBugButton } from "@/sections/feedback/ReportBugButton";
 
 type LoadState<T> = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; data: T };
 
@@ -65,6 +69,18 @@ function RuleBookReader() {
   const [selection, setSelection] = useState<RuleEntitySelection | null>(null);
   const [contentsOpen, setContentsOpen] = useState(false);
   const pageRef = useRef<HTMLElement>(null);
+  // Where the reader was opened from; every move inside the reader carries it along so the back link keeps it.
+  const carried = location.state as unknown;
+  const origin = readerOrigin(carried);
+  // Opened from another page, the reader is shown on its own (no app navigation) and its back button returns there.
+  // Moves inside it replace the history entry instead of adding one, so going back always lands on that page.
+  const onItsOwn = origin !== null;
+  const leave = useCallback(() => {
+    if (!origin) return;
+    // The first page of the tab (a refreshed or shared link) has nothing to go back to.
+    if (location.key !== "default") navigate(-1);
+    else navigate(origin.path, { replace: true });
+  }, [origin, location.key, navigate]);
 
   const book = useLoad<RuleBook>(bookId, getRuleBook, attempt);
   const chapter = useLoad<RuleChapter>(chapterId ?? null, getRuleChapter, attempt);
@@ -100,20 +116,21 @@ function RuleBookReader() {
       if (chapter.status !== "ready") return;
       const target = pageIndex + direction;
       if (target >= 0 && target < pages.length) {
-        navigate(`/library/books/${bookId}/chapters/${chapterId}?page=${target + 1}`, { replace: true });
+        navigate(`/library/books/${bookId}/chapters/${chapterId}?page=${target + 1}`, { replace: true, state: carried });
       } else if (direction > 0 && nextChapter) {
-        navigate(`/library/books/${bookId}/chapters/${nextChapter.id}`);
+        navigate(`/library/books/${bookId}/chapters/${nextChapter.id}`, { state: carried, replace: onItsOwn });
       } else if (direction < 0 && previousChapter) {
-        navigate(`/library/books/${bookId}/chapters/${previousChapter.id}?page=last`);
+        navigate(`/library/books/${bookId}/chapters/${previousChapter.id}?page=last`, { state: carried, replace: onItsOwn });
       }
     },
-    [chapter.status, pageIndex, pages.length, navigate, bookId, chapterId, nextChapter, previousChapter],
+    [chapter.status, pageIndex, pages.length, navigate, bookId, chapterId, nextChapter, previousChapter, carried, onItsOwn],
   );
 
   /** A #slug jumps to its heading; a new chapter starts at the top; a turned page shows from its top. */
   const shownChapter = useRef<string | null>(null);
   useEffect(() => {
-    if (chapter.status !== "ready") return;
+    // Wait for the book too: until it loads, the page (and the heading to jump to) is not on screen.
+    if (chapter.status !== "ready" || book.status !== "ready") return;
     const target = slug ? document.getElementById(sectionAnchorId(slug)) : null;
     if (target) {
       target.scrollIntoView({ block: "start" });
@@ -123,7 +140,7 @@ function RuleBookReader() {
       pageRef.current.scrollIntoView({ block: "start" });
     }
     shownChapter.current = chapter.data.id;
-  }, [chapter, slug, pageIndex]);
+  }, [chapter, book.status, slug, pageIndex]);
 
   // Remember the page, so opening the book again comes back here.
   useEffect(() => {
@@ -151,9 +168,9 @@ function RuleBookReader() {
 
   const openSearchResult = useCallback(
     (result: RuleSearchResult) => {
-      navigate(`/library/books/${result.bookId ?? bookId}/chapters/${result.chapterId}#${result.slug}`);
+      navigate(`/library/books/${result.bookId ?? bookId}/chapters/${result.chapterId}#${result.slug}`, { state: carried, replace: onItsOwn });
     },
-    [navigate, bookId],
+    [navigate, bookId, carried, onItsOwn],
   );
 
   const openHeading = useCallback(
@@ -161,23 +178,35 @@ function RuleBookReader() {
       setContentsOpen(false);
       // Already at this heading's address: the page is shown, so only scroll back to it.
       if (slug === section.slug) document.getElementById(sectionAnchorId(section.slug))?.scrollIntoView({ block: "start" });
-      else navigate(`/library/books/${bookId}/chapters/${chapterId}#${section.slug}`, { replace: true });
+      else navigate(`/library/books/${bookId}/chapters/${chapterId}#${section.slug}`, { replace: true, state: carried });
     },
-    [navigate, bookId, chapterId, slug],
+    [navigate, bookId, chapterId, slug, carried],
   );
 
+  const bar = origin ? <ReaderBar origin={origin} title={book.status === "ready" ? book.data.title : null} onLeave={leave} /> : null;
+
   if (book.status === "loading") {
-    return <LoadingPanel message="Loading book…" />;
+    return (
+      <div className="space-y-5">
+        {bar}
+        <LoadingPanel message="Loading book…" />
+      </div>
+    );
   }
   if (book.status === "error") {
-    return <ErrorPanel message={book.message} onRetry={retry} />;
+    return (
+      <div className="space-y-5">
+        {bar}
+        <ErrorPanel message={book.message} onRetry={retry} />
+      </div>
+    );
   }
 
   if (!chapterId) {
     if (chapters.length === 0) {
       return (
         <div className="space-y-5">
-          <BackToLibrary />
+          {bar ?? <BackToLibrary />}
           <NoContent message="This book has no chapters yet" hint="Import its chapters with the rules importer." />
         </div>
       );
@@ -189,6 +218,7 @@ function RuleBookReader() {
       <Navigate
         to={resume ? `/library/books/${bookId}/chapters/${resume.chapterId}?page=${resume.page}` : `/library/books/${bookId}/chapters/${chapters[0].id}`}
         replace
+        state={carried}
       />
     );
   }
@@ -205,13 +235,15 @@ function RuleBookReader() {
       pageSlugs={pageSlugs}
       onOpenHeading={openHeading}
       onNavigate={() => setContentsOpen(false)}
+      linkState={carried}
+      replaceLinks={onItsOwn}
     />
   );
 
   return (
     <div className="space-y-5">
       <header className="flex flex-col gap-3 border-b border-slate-200 pb-3">
-        <BackToLibrary />
+        {bar ?? <BackToLibrary />}
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-violet-600">{book.data.title}</p>
@@ -241,7 +273,7 @@ function RuleBookReader() {
 
       <div className="grid gap-4 md:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="hidden md:block">
-          <div className="sticky top-4 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-slate-50 p-3 shadow-sm">
+          <div className={`sticky ${onItsOwn ? "top-20 max-h-[calc(100dvh-6rem)]" : "top-4 max-h-[calc(100dvh-2rem)]"} overflow-y-auto rounded-2xl border border-slate-200 bg-slate-50 p-3 shadow-sm`}>
             <p className="mb-2 px-2 text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-slate-500">Contents</p>
             {contents}
           </div>
@@ -250,7 +282,7 @@ function RuleBookReader() {
         <section
           ref={pageRef}
           aria-label="Chapter"
-          className="min-w-0 scroll-mt-4 rounded-2xl border border-slate-200 bg-surface shadow-sm"
+          className={`min-w-0 ${onItsOwn ? "scroll-mt-20" : "scroll-mt-4"} rounded-2xl border border-slate-200 bg-surface shadow-sm`}
           {...swipe}
         >
           <div className="p-4 md:p-6">
@@ -425,6 +457,26 @@ function BackToLibrary() {
   );
 }
 
+/**
+ * Top bar of the reader when it is open on its own (from the compendium, a campaign, ...), in place of the app's
+ * navigation: back to that page, the book's title, and the bug report button the app bar would have had.
+ */
+function ReaderBar({ origin, title, onLeave }: { origin: ReaderOrigin; title: string | null; onLeave: () => void }) {
+  return (
+    <div className="sticky top-0 z-30 -mx-4 -mt-5 flex items-center gap-2 bg-header px-3 py-2.5 text-white sm:-mx-6 sm:-mt-6 lg:mx-0 lg:mt-0 lg:rounded-2xl">
+      <button
+        type="button"
+        onClick={onLeave}
+        className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 text-sm font-semibold hover:bg-white/10"
+      >
+        <ArrowLeft size={17} /> {originLabel(origin)}
+      </button>
+      <div className="min-w-0 flex-1 truncate text-sm font-semibold text-white/80">{title}</div>
+      <ReportBugButton />
+    </div>
+  );
+}
+
 function LoadingPanel({ message }: { message: string }) {
   return (
     <div className="flex min-h-[180px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600">
@@ -457,11 +509,10 @@ function ContentsSheet({ onClose, children }: { onClose: () => void; children: R
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockBodyScroll();
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [onClose]);

@@ -12,13 +12,17 @@ interface RuleContentsProps {
   onOpenHeading: (section: RuleSection) => void;
   /** Called after any link is followed (closes the mobile sheet). */
   onNavigate?: () => void;
+  /** Router state for the chapter links (keeps where the reader was opened from). */
+  linkState?: unknown;
+  /** Chapter links replace the history entry (the reader is open on its own, left by its back button). */
+  replaceLinks?: boolean;
 }
 
 /**
  * Table of contents: the book's chapters, with the open chapter's main headings nested under it; the headings on the
  * page being read are highlighted.
  */
-export function RuleContents({ book, currentChapterId, headings, pageSlugs, onOpenHeading, onNavigate }: RuleContentsProps) {
+export function RuleContents({ book, currentChapterId, headings, pageSlugs, onOpenHeading, onNavigate, linkState, replaceLinks }: RuleContentsProps) {
   const baseLevel = Math.min(...headings.map((section) => section.level));
 
   return (
@@ -30,6 +34,8 @@ export function RuleContents({ book, currentChapterId, headings, pageSlugs, onOp
             <li key={chapter.id}>
               <Link
                 to={`/library/books/${book.id}/chapters/${chapter.id}`}
+                state={linkState}
+                replace={replaceLinks}
                 onClick={onNavigate}
                 aria-current={current ? "page" : undefined}
                 className={`flex gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors ${

@@ -6,6 +6,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { isStoryteller, useCampaignStore } from "./campaignStore";
+import { lockBodyScroll } from "@/lib/bodyScrollLock";
 
 const PrepView = lazy(() => import("./prep/PrepView"));
 const PlayView = lazy(() => import("./play/PlayView"));
@@ -41,10 +42,9 @@ export default function CampaignPage() {
 
   // Keep the page behind from scrolling.
   useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockBodyScroll();
     return () => {
-      document.body.style.overflow = previous;
+      unlockScroll();
     };
   }, []);
 

@@ -8,6 +8,7 @@ import type { ItemRarity, ItemReferenceData, ItemType } from "@/models/Item";
 import { ITEM_RARITIES, ITEM_TYPES, formatItemRarity, formatItemType } from "../items/itemFormatters";
 import { ChipGroup } from "./ChipGroup";
 import { toggle } from "./filterUtils";
+import { lockBodyScroll } from "@/lib/bodyScrollLock";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -148,11 +149,10 @@ export function ItemFilter({ onApply, initialFilters = null }: ItemFilterProps) 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setMenuOpen(false);
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockBodyScroll();
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [menuOpen]);

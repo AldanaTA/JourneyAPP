@@ -8,7 +8,7 @@ function CompendiumSection() {
         <p className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-violet-600">Reference</p>
         <h2 className="text-2xl font-semibold tracking-tight text-slate-900 md:text-3xl">Compendium</h2>
       </header>
-      <CompendiumBrowser layout="page" />
+      <CompendiumBrowser layout="page" rememberAs="journey.compendium" />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import type { Operator, PowerFilterRequest } from "@/apis/powerApi";
 import type { PowerCategory, PowerType } from "@/models/Power";
 import { POWER_COMPONENTS, formatPowerCategory } from "../powers/powerFormatters";
 import type { PowerComponentFilterKey } from "../powers/powerFormatters";
+import { lockBodyScroll } from "@/lib/bodyScrollLock";
 
 const powerTypeOptions: PowerType[] = ["Destruction", "Support", "Sabotage", "Utility"];
 const powerCategoryOptions: PowerCategory[] = [
@@ -211,11 +212,10 @@ export function PowerFilter({ onApply, initialFilters = null }: PowerFilterProps
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setMenuOpen(false);
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockBodyScroll();
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [menuOpen]);

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { RuleFilterRequest } from "@/apis/rulesApi";
 import { Spinner } from "@/components/ui/spinner";
 import { CategorySelector } from "../components/CategorySelector";
@@ -21,6 +21,23 @@ const KIND_OF: Record<Exclude<CompendiumCategory, "Rules">, SearchKind> = {
 
 type Filters = { [K in SearchKind]?: SearchRequests[K] | null } & { rules?: RuleFilterRequest | null };
 
+interface Remembered {
+  category: CompendiumCategory;
+  filters: Filters;
+}
+
+/** The tab and searches saved under {@code key} in this browser tab (sessionStorage), if any. */
+function loadRemembered(key: string | undefined): Remembered | null {
+  if (!key) return null;
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(key) ?? "null") as Partial<Remembered> | null;
+    if (!saved || typeof saved.category !== "string" || typeof saved.filters !== "object" || saved.filters === null) return null;
+    return { category: saved.category, filters: saved.filters };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The compendium: a tab per content type and that type's search and filters. The compendium page shows it with
  * the filters beside the results; play, the player's pull-out, and look-up show it in a panel. {@code sourceIds}
@@ -30,14 +47,30 @@ export function CompendiumBrowser({
   layout = "panel",
   sourceIds,
   initial = "Rules",
+  rememberAs,
 }: {
   layout?: SearchLayout;
   sourceIds?: string[];
   initial?: CompendiumCategory;
+  /**
+   * Keeps the open tab and the searches under this key for the browser tab's session, so leaving (e.g. "Open in book"
+   * to the rules reader) and coming back shows the same results.
+   */
+  rememberAs?: string;
 }) {
-  const [category, setCategory] = useState<CompendiumCategory>(initial);
+  const [remembered] = useState(() => loadRemembered(rememberAs));
+  const [category, setCategory] = useState<CompendiumCategory>(remembered?.category ?? initial);
   // Each tab keeps its search and filters while you look at another.
-  const [filters, setFilters] = useState<Filters>({});
+  const [filters, setFilters] = useState<Filters>(remembered?.filters ?? {});
+
+  useEffect(() => {
+    if (!rememberAs) return;
+    try {
+      window.sessionStorage.setItem(rememberAs, JSON.stringify({ category, filters } satisfies Remembered));
+    } catch {
+      // Storage full or blocked: the compendium still works, it just starts fresh next time.
+    }
+  }, [rememberAs, category, filters]);
 
   let body;
   if (category === "Rules") {

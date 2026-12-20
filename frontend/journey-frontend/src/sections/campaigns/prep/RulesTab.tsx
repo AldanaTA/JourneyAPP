@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, ExternalLink, Link2, Plus, Trash2, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import type { RulesScope } from "@/apis/ruleWritingApi";
 import {
   addChapter,
@@ -13,6 +13,7 @@ import {
   updateBook,
 } from "@/apis/ruleWritingApi";
 import { getRuleBooks, getRuleChapter } from "@/apis/rulesApi";
+import { readerLinkState } from "@/sections/game-library/rules/readerOrigin";
 import type { RuleBook } from "@/models/Rules";
 import { RichTextEditor } from "@/components/markdown/RichTextEditor";
 import { cn } from "@/lib/utils";
@@ -158,6 +159,7 @@ function BookView({ scope, book, onBack, onChanged, onDeleted, onOpenChapter }: 
 }) {
   const [error, setError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<"edit" | "new" | "link" | "delete" | null>(null);
+  const location = useLocation();
   const [newTitle, setNewTitle] = useState("");
   const run = (work: () => Promise<RuleBook>) =>
     work().then(onChanged).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Something went wrong"));
@@ -179,7 +181,7 @@ function BookView({ scope, book, onBack, onChanged, onDeleted, onOpenChapter }: 
         action={
           <span className="flex gap-1">
             <SecondaryButton className="px-2.5 py-1 text-xs" onClick={() => setDialog("edit")}>Edit</SecondaryButton>
-            <Link to={`/library/books/${book.id}`} className="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">
+            <Link to={`/library/books/${book.id}`} state={readerLinkState(location)} className="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">
               <ExternalLink size={13} /> Reader
             </Link>
           </span>
@@ -315,6 +317,7 @@ function ChapterEditor({ scope, bookId, chapterId, linkSourceIds, onBack }: {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const location = useLocation();
 
   useEffect(() => {
     getRuleChapter(chapterId)
@@ -356,7 +359,7 @@ function ChapterEditor({ scope, bookId, chapterId, linkSourceIds, onBack }: {
           <ArrowLeft size={15} /> Back to the book
         </button>
         <span className="flex items-center gap-2">
-          <Link to={`/library/books/${bookId}/chapters/${chapterId}`} className="flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-violet-700">
+          <Link to={`/library/books/${bookId}/chapters/${chapterId}`} state={readerLinkState(location)} className="flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-violet-700">
             <ExternalLink size={13} /> Reader
           </Link>
           <PrimaryButton disabled={!dirty || saving} onClick={() => void save()}>Save chapter</PrimaryButton>

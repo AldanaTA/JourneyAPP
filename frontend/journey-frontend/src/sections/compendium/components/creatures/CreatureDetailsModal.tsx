@@ -14,6 +14,7 @@ import {
   formatAttackDamage,
   formatCreatureSize,
 } from "./creatureFormatters";
+import { lockBodyScroll } from "@/lib/bodyScrollLock";
 
 interface CreatureDetailsModalProps {
   creature: Creature;
@@ -97,12 +98,11 @@ export function CreatureDetailsModal({ creature, isOpen, onClose }: CreatureDeta
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockBodyScroll();
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen, onClose]);

@@ -9,6 +9,7 @@ import type { RaceSize } from "@/models/Race";
 import { RACE_SIZES, formatRaceSize } from "../races/raceFormatters";
 import { ChipGroup } from "./ChipGroup";
 import { toggle } from "./filterUtils";
+import { lockBodyScroll } from "@/lib/bodyScrollLock";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -167,11 +168,10 @@ export function CreatureFilter({ onApply, initialFilters = null }: CreatureFilte
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setMenuOpen(false);
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockBodyScroll();
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [menuOpen]);
