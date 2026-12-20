@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getContentSources } from "@/apis/characterApi";
+import { getContentSources } from "@/apis/contentSourceApi";
 import { useCampaign } from "./campaignStore";
 
 /**

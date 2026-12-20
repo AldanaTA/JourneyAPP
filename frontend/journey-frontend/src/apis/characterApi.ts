@@ -1,32 +1,11 @@
-import { authorizedFetch, errorMessage } from "../auth/session";
 import type {
   CharacterDto,
   CharacterInventoryDto,
   CharacterReferenceData,
   CharacterSummary,
-  ContentSource,
   SavedCharacter,
 } from "../models/Character";
-import type { Item } from "../models/Item";
-import type { Job } from "../models/Job";
-import type { Power } from "../models/Power";
-import type { Race } from "../models/Race";
-import type { Trait } from "../models/Trait";
-
-/** Sends a JSON request and returns the parsed body; throws with the API's message on failure. */
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await authorizedFetch(path, {
-    ...init,
-    headers: init.body ? { "Content-Type": "application/json", ...init.headers } : init.headers,
-  });
-  if (!response.ok) {
-    throw new Error(await errorMessage(response));
-  }
-  if (response.status === 204) {
-    return undefined as T;
-  }
-  return (await response.json()) as T;
-}
+import { apiRequest as request } from "./request";
 
 export function listCharacters(signal?: AbortSignal): Promise<CharacterSummary[]> {
   return request("/characters", { signal });
@@ -44,7 +23,6 @@ export function deleteCharacter(id: string): Promise<void> {
   return request(`/characters/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
-/** Creates an empty draft; the editor follows up with {@link saveCharacter}. */
 /** Creates an empty draft (inside a campaign when {@code campaignId} is given); the editor then saves it. */
 export function createCharacter(name: string, sourceIds: string[], campaignId?: string | null): Promise<CharacterDto> {
   return request("/characters", {
@@ -77,26 +55,6 @@ export function getCharacterReferenceData(): Promise<CharacterReferenceData> {
     throw error;
   });
   return referenceData;
-}
-
-export function getContentSources(): Promise<ContentSource[]> {
-  return request("/content-sources");
-}
-
-export function getRace(id: string): Promise<Race> {
-  return request(`/races/${encodeURIComponent(id)}`);
-}
-
-export function getJob(id: string): Promise<Job> {
-  return request(`/jobs/${encodeURIComponent(id)}`);
-}
-
-export function getTrait(id: string): Promise<Trait> {
-  return request(`/traits/${encodeURIComponent(id)}`);
-}
-
-export function getPower(id: string): Promise<Power> {
-  return request(`/powers/${encodeURIComponent(id)}`);
 }
 
 /** Body of PUT /characters/{id} (snake_case, like the API's other requests). */
@@ -208,10 +166,6 @@ export interface SaveCharacterBody {
 /** Finishes character creation: the draft becomes active if it meets every creation rule. */
 export function finalizeCharacter(id: string): Promise<CharacterDto> {
   return request(`/characters/${encodeURIComponent(id)}/finalize`, { method: "POST" });
-}
-
-export function getItem(id: string): Promise<Item> {
-  return request(`/items/${encodeURIComponent(id)}`);
 }
 
 export interface ExpAward {

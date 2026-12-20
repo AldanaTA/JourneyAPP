@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Info, Trash2 } from "lucide-react";
-import { getItem } from "@/apis/characterApi";
+import { getItem } from "@/apis/itemApi";
 import type { Item } from "@/models/Item";
 import { formatItemCost, formatItemRarity, formatItemType, formatWeaponDamage } from "../../../compendium/components/items/itemFormatters";
 import type { InventoryLocation } from "@/models/Character";

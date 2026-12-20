@@ -1,5 +1,6 @@
-import type { ItemPage, ItemRarity, ItemReferenceData, ItemType } from "../models/Item";
+import type { Item, ItemPage, ItemRarity, ItemReferenceData, ItemType } from "../models/Item";
 import { authorizedFetch } from "../auth/session";
+import { apiRequest } from "./request";
 
 /** Body sent to POST /items/filter-by-category; null/empty values are ignored by the backend. */
 export interface ItemFilterRequest {
@@ -58,4 +59,9 @@ export async function getItemReferenceData(): Promise<ItemReferenceData> {
     throw new Error(`Item API request failed: ${response.status} ${response.statusText}`);
   }
   return (await response.json()) as ItemReferenceData;
+}
+
+/** Fetches one item by id. */
+export function getItem(id: string): Promise<Item> {
+  return apiRequest(`/items/${encodeURIComponent(id)}`);
 }

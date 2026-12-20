@@ -1,5 +1,6 @@
-import type { PowerPage, PowerType, PowerCategory } from "../models/Power";
+import type { Power, PowerCategory, PowerPage, PowerType } from "../models/Power";
 import { authorizedFetch } from "../auth/session";
+import { apiRequest } from "./request";
 
 export type Operator = "lte" | "lt" | "eq" | "gt" | "gte";
 
@@ -61,4 +62,9 @@ export function filterPowers(filters: PowerFilterRequest, page = 0, size = 15): 
     },
     body: JSON.stringify({ ...filters, page, size }),
   });
+}
+
+/** Fetches one power by id. */
+export function getPower(id: string): Promise<Power> {
+  return apiRequest(`/powers/${encodeURIComponent(id)}`);
 }

@@ -1,5 +1,6 @@
-import type { TraitCategory, TraitPage } from "../models/Trait";
+import type { Trait, TraitCategory, TraitPage } from "../models/Trait";
 import { authorizedFetch } from "../auth/session";
+import { apiRequest } from "./request";
 
 export type Operator = "lte" | "lt" | "eq" | "gt" | "gte";
 
@@ -55,4 +56,9 @@ export function filterTraits(filters: TraitFilterRequest, page = 0, size = 15): 
     },
     body: JSON.stringify({ ...filters, page, size }),
   });
+}
+
+/** Fetches one trait by id. */
+export function getTrait(id: string): Promise<Trait> {
+  return apiRequest(`/traits/${encodeURIComponent(id)}`);
 }

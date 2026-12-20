@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from "react";
-import { getTrait } from "@/apis/characterApi";
+import { getTrait } from "@/apis/traitApi";
 import type { TraitSource } from "@/models/Character";
 import type { EditableField } from "../abilities";
 import { AbilityRow, DetailText, EditAbilityModal, LevelModal } from "../abilities";

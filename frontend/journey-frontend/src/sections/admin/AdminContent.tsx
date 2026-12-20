@@ -2,10 +2,10 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { BookOpen, Briefcase, Package, Skull, Sparkles, UserRound, Wand2 } from "lucide-react";
 import { officialRulesScope } from "@/apis/ruleWritingApi";
-import { getContentSources } from "@/apis/characterApi";
+import { getContentSources } from "@/apis/contentSourceApi";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-import type { ContentSource } from "@/models/Character";
+import type { ContentSource } from "@/models/ContentSource";
 import type { ContentTabKind } from "../campaigns/prep/contentKinds";
 import { inputClass } from "../characters/editor/ui";
 

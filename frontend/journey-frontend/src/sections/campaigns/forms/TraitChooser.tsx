@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Search, X } from "lucide-react";
-import { getContentSources } from "@/apis/characterApi";
+import { getContentSources } from "@/apis/contentSourceApi";
 import { filterTraits } from "@/apis/traitApi";
 import type { Trait } from "@/models/Trait";
 import { cn } from "@/lib/utils";
