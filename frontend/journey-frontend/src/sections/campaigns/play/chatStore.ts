@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { ChatMessage } from "@/apis/campaignApi";
 import { followChat, getMessages, markChatRead } from "@/apis/campaignApi";
 import { useAuthStore } from "@/auth/authStore";
+import { mergeLatestPage } from "./chatMerge";
 
 /**
  * The open campaign's chat, shared by every chat window: one live stream, messages oldest first. {@code whisperTo}
@@ -40,11 +41,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
       getMessages(campaignId)
         .then((page) => {
           if (get().campaignId !== campaignId) return;
-          // Merge with anything that arrived live meanwhile.
-          const live = get().messages.filter((m) => !page.messages.some((p) => p.id === m.id));
+          // Merge with what is shown (older pages, anything that arrived live meanwhile), in time order.
+          const merged = mergeLatestPage(get().messages, get().nextBefore, page);
           set({
-            messages: [...[...page.messages].reverse(), ...live],
-            nextBefore: page.nextBefore,
+            messages: merged.messages,
+            nextBefore: merged.nextBefore,
             unread: page.unreadCount,
             loading: false,
           });
