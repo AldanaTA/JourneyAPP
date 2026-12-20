@@ -45,6 +45,7 @@ public class CreatureController {
     @PostMapping()
     public ResponseEntity<CreatureResponseDto> createCreature(@Valid @RequestBody CreateCreatureRequest request) {
         contentAccess.requireWritableSource(request.content_source_id());
+        requireUsableLinks(request);
         return new ResponseEntity<>(creatureService.createCreature(request), HttpStatus.CREATED);
     }
 
@@ -84,7 +85,19 @@ public class CreatureController {
             @Valid @RequestBody CreateCreatureRequest request) {
         contentAccess.requireWritable(ContentAccess.Kind.CREATURE, id);
         contentAccess.requireWritableSource(request.content_source_id());
+        requireUsableLinks(request);
         return new ResponseEntity<>(creatureService.updateCreature(id, request), HttpStatus.OK);
+    }
+
+    /** The traits and powers the abilities link must be official or the campaign's own. */
+    private void requireUsableLinks(CreateCreatureRequest request) {
+        List<CreateCreatureRequest.Ability> abilities = request.abilities() == null ? List.of() : request.abilities();
+        contentAccess.requireUsable(ContentAccess.Kind.TRAIT, request.content_source_id(),
+                abilities.stream().map(CreateCreatureRequest.Ability::trait_id).toList(),
+                "Abilities can link official traits or this campaign's own traits");
+        contentAccess.requireUsable(ContentAccess.Kind.POWER, request.content_source_id(),
+                abilities.stream().map(CreateCreatureRequest.Ability::power_id).toList(),
+                "Abilities can link official powers or this campaign's own powers");
     }
 
     /** Deletes a creature and returns a confirmation message. */

@@ -1,6 +1,7 @@
-import type { RacePage, RaceSize } from "../models/Race";
+import type { Race, RacePage, RaceSize } from "../models/Race";
 import type { Operator } from "./traitApi";
 import { authorizedFetch } from "../auth/session";
+import { apiRequest } from "./request";
 
 /** Body sent to POST /races/filter-by-category; null values are ignored by the backend. */
 export interface RaceFilterRequest {
@@ -47,4 +48,9 @@ export function filterRaces(filters: RaceFilterRequest, page = 0, size = 15): Pr
     },
     body: JSON.stringify({ ...filters, page, size }),
   });
+}
+
+/** Fetches one race by id. */
+export function getRace(id: string): Promise<Race> {
+  return apiRequest(`/races/${encodeURIComponent(id)}`);
 }

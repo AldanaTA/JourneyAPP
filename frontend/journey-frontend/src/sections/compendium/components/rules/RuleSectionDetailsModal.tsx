@@ -2,13 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import { ReadAloudButton } from "@/accessibility/ReadAloudButton";
 import { createPortal } from "react-dom";
 import { BookOpen } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { getRuleChapter } from "@/apis/rulesApi";
 import type { RuleChapter, RuleSearchResult, RuleSection } from "@/models/Rules";
 import { Spinner } from "@/components/ui/spinner";
 import { RuleEntityDetails } from "../../../game-library/rules/RuleEntityCard";
 import { RuleMarkdown } from "../../../game-library/rules/RuleMarkdown";
 import type { RuleEntitySelection } from "../../../game-library/rules/ruleLinks";
+import { readerLinkState } from "../../../game-library/rules/readerOrigin";
+import { lockBodyScroll } from "@/lib/bodyScrollLock";
 
 interface RuleSectionDetailsModalProps {
   result: RuleSearchResult;
@@ -40,6 +42,7 @@ function sectionWithChildren(sections: RuleSection[], sectionId: string): RuleSe
 export function RuleSectionDetailsModal({ result, isOpen, onClose }: RuleSectionDetailsModalProps) {
   const [loaded, setLoaded] = useState<{ chapterId: string; chapter: RuleChapter | null; error: string | null } | null>(null);
   const [selection, setSelection] = useState<RuleEntitySelection | null>(null);
+  const location = useLocation();
 
   /** Loads the section's chapter (it carries the entities and images the section links to). */
   useEffect(() => {
@@ -60,11 +63,10 @@ export function RuleSectionDetailsModal({ result, isOpen, onClose }: RuleSection
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !selection) onClose();
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockBodyScroll();
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen, onClose, selection]);
@@ -156,6 +158,7 @@ export function RuleSectionDetailsModal({ result, isOpen, onClose }: RuleSection
           <div className="flex shrink-0 justify-end border-t border-slate-100 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <Link
               to={readerLink}
+              state={readerLinkState(location)}
               className="keep-dark flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-700"
             >
               <BookOpen size={16} /> Open in book

@@ -321,8 +321,20 @@ public class CreatureServiceImpl implements CreatureService {
             Trait trait = hasTrait ? findTrait(ability.trait_id()) : null;
             Power power = hasPower ? findPower(ability.power_id()) : null;
 
+            // A linked ability may leave its name (the trait's or power's is used) and effect (the linked text stands) blank.
+            String name = ability.name() == null ? "" : ability.name().trim();
+            String effect = ability.effect() == null ? "" : ability.effect().trim();
+            if (name.isEmpty()) {
+                if (trait != null) name = trait.getTraitName();
+                else if (power != null) name = power.getName();
+            }
+            if (name.isEmpty() || (effect.isEmpty() && trait == null && power == null)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Every ability needs a name and an effect, unless it links a trait or power");
+            }
+
             creature.getAbilities().add(new CreatureAbility(
-                    creature, ability.timing(), ability.name().trim(), ability.effect().trim(), trait, power,
+                    creature, ability.timing(), name, effect, trait, power,
                     ability.lvl(), ability.uses(), ability.mp_cost(), ability.ep_cost(), ability.tp_cost(), order++));
         }
 

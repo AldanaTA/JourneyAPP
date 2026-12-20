@@ -1,7 +1,9 @@
 import { create } from "zustand";
 import { listCampaignSheets } from "@/apis/campaignApi";
-import { getCharacterReferenceData, getContentSources } from "@/apis/characterApi";
-import type { CharacterSheet, ContentSource, SkillInfo } from "@/models/Character";
+import { getCharacterReferenceData } from "@/apis/characterApi";
+import { getContentSources } from "@/apis/contentSourceApi";
+import type { CharacterSheet, SkillInfo } from "@/models/Character";
+import type { ContentSource } from "@/models/ContentSource";
 import { useDraftStore } from "./draftStore";
 
 /** What every character editor needs: the sheets, the skills, and the content sources the user can use. */

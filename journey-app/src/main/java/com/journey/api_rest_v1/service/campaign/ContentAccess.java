@@ -156,16 +156,29 @@ public class ContentAccess {
      * campaign's traits are never shown to these players).
      */
     public void requireUsableTraits(String sourceId, java.util.List<String> traitIds) {
-        if (currentUser.isAdmin() || traitIds == null || traitIds.isEmpty()) return;
+        requireUsable(Kind.TRAIT, sourceId, traitIds, "Use official traits or this campaign's own traits");
+    }
+
+    /**
+     * For content a storyteller makes that links other content (a creature's powers and traits, an item's base): every
+     * linked entry must be official or the campaign's own, so another campaign's content is never shown to these
+     * players. Blank ids are skipped; {@code message} is the 400's text.
+     */
+    public void requireUsable(Kind kind, String sourceId, java.util.Collection<String> entryIds, String message) {
+        if (currentUser.isAdmin() || entryIds == null) return;
         java.util.Set<UUID> ids = new java.util.HashSet<>();
-        for (String id : traitIds) ids.add(CharacterAccess.parseUuid(id, "trait"));
+        for (String id : entryIds) {
+            if (id != null && !id.isBlank()) ids.add(CharacterAccess.parseUuid(id, kind.table));
+        }
+        if (ids.isEmpty()) return;
         Integer usable = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM traits t JOIN content_sources s ON s.id = t.source_id
-                WHERE t.id IN (:ids) AND (CAST(s.kind AS TEXT) <> 'campaign' OR s.id = :source)
-                """, new MapSqlParameterSource("ids", ids).addValue("source", CharacterAccess.parseUuid(sourceId, "content source")),
+                SELECT COUNT(*) FROM %s e JOIN content_sources s ON s.id = e.source_id
+                WHERE e.id IN (:ids) AND (CAST(s.kind AS TEXT) <> 'campaign' OR s.id = :source)
+                """.formatted(kind.table),
+                new MapSqlParameterSource("ids", ids).addValue("source", CharacterAccess.parseUuid(sourceId, "content source")),
                 Integer.class);
         if (usable == null || usable != ids.size()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use official traits or this campaign's own traits");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
         }
     }
 

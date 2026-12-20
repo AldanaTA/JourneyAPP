@@ -6,6 +6,7 @@ import { getRuleBooks } from "@/apis/rulesApi";
 import type { RuleFilterRequest } from "@/apis/rulesApi";
 import type { RuleBook } from "@/models/Rules";
 import { ChipGroup } from "./ChipGroup";
+import { lockBodyScroll } from "@/lib/bodyScrollLock";
 
 const SEARCH_DEBOUNCE_MS = 300;
 const MIN_QUERY_LENGTH = 2;
@@ -77,11 +78,10 @@ export function RuleFilter({ onApply, initialFilters = null }: RuleFilterProps) 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setMenuOpen(false);
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockBodyScroll();
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [menuOpen]);

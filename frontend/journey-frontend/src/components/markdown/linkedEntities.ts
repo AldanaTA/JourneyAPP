@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { getItem, getJob, getPower, getRace, getTrait } from "@/apis/characterApi";
+import { getItem } from "@/apis/itemApi";
+import { getJob } from "@/apis/jobApi";
+import { getPower } from "@/apis/powerApi";
+import { getRace } from "@/apis/raceApi";
+import { getTrait } from "@/apis/traitApi";
 import { getCreature } from "@/apis/creatureApi";
 import type { RuleEntityType } from "@/models/Rules";
 import type { RuleEntityRef } from "@/sections/game-library/rules/ruleLinks";

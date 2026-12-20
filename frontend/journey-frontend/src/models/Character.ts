@@ -33,13 +33,6 @@ export interface CharacterSummary {
   updatedAt: string;
 }
 
-export interface ContentSource {
-  id: string;
-  name: string;
-  description: string;
-  kind: "core" | "book" | "campaign";
-}
-
 export interface CharacterSheet {
   id: string;
   name: string;

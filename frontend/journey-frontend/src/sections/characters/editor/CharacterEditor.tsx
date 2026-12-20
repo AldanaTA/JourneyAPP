@@ -7,7 +7,9 @@ import { useAuthStore } from "@/auth/authStore";
 import { Backpack, Briefcase, Bug, CircleAlert, Dumbbell, NotebookPen, PawPrint, Pencil, Save, Sparkles, Target, UserRound, Wand2, X } from "lucide-react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { getCampaign } from "@/apis/campaignApi";
-import { getCharacter, getCharacterInventory, getJob, getRace } from "@/apis/characterApi";
+import { getCharacter, getCharacterInventory } from "@/apis/characterApi";
+import { getJob } from "@/apis/jobApi";
+import { getRace } from "@/apis/raceApi";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { draftFromServer, newDraft } from "./draft";
@@ -22,6 +24,7 @@ import type { GuideTab } from "./GuidePanel";
 import { useFeedbackStore } from "@/sections/feedback/feedbackStore";
 import { ReportBugButton } from "@/sections/feedback/ReportBugButton";
 import { Modal, PrimaryButton, SecondaryButton } from "./ui";
+import { lockBodyScroll } from "@/lib/bodyScrollLock";
 
 // Only downloaded when used: the guided-creation parts and the export dialog.
 const ModeChoice = lazy(() => import("./ModeChoice"));
@@ -303,10 +306,9 @@ export default function CharacterEditor({
 function EditorFrame({ children }: { children: React.ReactNode }) {
   // Keep the page behind from scrolling while the window is open.
   useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockBodyScroll();
     return () => {
-      document.body.style.overflow = previous;
+      unlockScroll();
     };
   }, []);
   // Portaled to <body>: the app layout's backdrop blur would otherwise trap this fixed window inside it.

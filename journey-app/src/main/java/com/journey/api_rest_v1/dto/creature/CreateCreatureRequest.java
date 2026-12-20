@@ -17,7 +17,8 @@ import jakarta.validation.constraints.Pattern;
  *
  * <p>{@code creature_type} is a type name from the creature's own content source. Each augment target must
  * name a damage type or a status condition. Abilities may link
- * to a game trait ({@code trait_id}) or power ({@code power_id}), not both. Attack damage types and
+ * to a game trait ({@code trait_id}) or power ({@code power_id}), not both; a linked ability may leave its
+ * name (the trait's or power's is used) and its effect (the linked rules text stands) blank. Attack damage types and
  * properties are reference names (e.g. "Slashing", "Finesse").</p>
  */
 public record CreateCreatureRequest(
@@ -53,11 +54,14 @@ public record CreateCreatureRequest(
     public record Augment(@NotNull AugmentKind kind, @NotBlank String target) {
     }
 
-    /** A passive, triggered, or declared ability (attacks go in {@code attacks}). */
+    /**
+     * A passive, triggered, or declared ability (attacks go in {@code attacks}). Name and effect are required
+     * unless the ability links a trait or power (checked by the service).
+     */
     public record Ability(
         @NotNull AbilityTiming timing,
-        @NotBlank String name,
-        @NotBlank String effect,
+        String name,
+        String effect,
         String trait_id,
         String power_id,
         @Min(1) Integer lvl,

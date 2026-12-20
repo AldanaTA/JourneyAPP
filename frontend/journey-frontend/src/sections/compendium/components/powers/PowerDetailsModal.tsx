@@ -3,6 +3,7 @@ import { ReadAloudButton } from "@/accessibility/ReadAloudButton";
 import { createPortal } from "react-dom";
 import type { Power } from "../../../../models/Power";
 import { describePowerComponents, formatPowerCategory, formatPowerCost, formatPowerComponents, meaningfulText } from "./powerFormatters";
+import { lockBodyScroll } from "@/lib/bodyScrollLock";
 
 interface PowerDetailsModalProps {
   power: Power;
@@ -22,12 +23,11 @@ export function PowerDetailsModal({ power, isOpen, onClose }: PowerDetailsModalP
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockBodyScroll();
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen, onClose]);

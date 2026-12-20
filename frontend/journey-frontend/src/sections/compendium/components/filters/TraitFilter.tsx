@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import type { Operator, TraitFilterRequest } from "@/apis/traitApi";
 import type { TraitCategory } from "@/models/Trait";
 import { formatTraitCategory } from "../traits/traitFormatters";
+import { lockBodyScroll } from "@/lib/bodyScrollLock";
 
 const traitCategoryOptions: TraitCategory[] = [
   "BUFF",
@@ -180,11 +181,10 @@ export function TraitFilter({ onApply, initialFilters = null }: TraitFilterProps
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setMenuOpen(false);
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockBodyScroll();
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [menuOpen]);

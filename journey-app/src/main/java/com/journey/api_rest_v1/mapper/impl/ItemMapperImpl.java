@@ -70,7 +70,13 @@ public class ItemMapperImpl implements ItemMapper {
             item.getBaseItem() == null ? null
                     : new ItemResponseDto.BaseItem(item.getBaseItem().getId().toString(), item.getBaseItem().getName()),
             weapon == null ? null : toWeapon(weapon, properties),
-            item.getSource() == null ? null : item.getSource().getSource_name()
+            item.getSource() == null ? null : item.getSource().getSource_name(),
+            item.getBaseItem() == null ? null : new ItemResponseDto.Inheritance(
+                item.getWeapon() == null && weapon != null,
+                item.getWeaponProperties().isEmpty() && !properties.isEmpty(),
+                item.getMaterial() == null && material != null,
+                new LinkedHashMap<>(item.getDetails())
+            )
         );
     }
 

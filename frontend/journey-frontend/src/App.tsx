@@ -44,6 +44,8 @@ const CampaignPage = lazy(() => import("./sections/campaigns/CampaignPage"))
 const JoinPage = lazy(() => import("./sections/campaigns/JoinPage"))
 const CampaignCharacterPlay = lazy(() => import("./sections/campaigns/CampaignCharacterPlay"))
 const RuleBookReader = lazy(() => import("./sections/game-library/rules/RuleBookReader"))
+// Small and needed on every page: decides whether the reader is open on its own (see below).
+import { readerOrigin } from "./sections/game-library/rules/readerOrigin"
 const SignInPage = lazy(() => import("./sections/auth/SignInPage"))
 const ForgotPasswordPage = lazy(() => import("./sections/auth/ForgotPasswordPage"))
 const ResetPasswordPage = lazy(() => import("./sections/auth/ResetPasswordPage"))
@@ -132,6 +134,10 @@ function App() {
   const status = useAuthStore((state) => state.status)
   const user = useAuthStore((state) => state.user)
   const navigate = useNavigate()
+  const location = useLocation()
+  // The rules reader opened from another page (the compendium, a campaign, ...) is shown on its own, without the
+  // app's navigation: its back button is the way out, back to that page.
+  const readerOnItsOwn = location.pathname.startsWith("/library/books/") && readerOrigin(location.state) !== null
 
   const closeMenuAnd = (action: () => void) => () => {
     setMenuOpen(false)
@@ -276,6 +282,7 @@ function App() {
       {isDesktop ? (
         <div className="flex min-h-dvh items-stretch justify-center bg-page p-8">
           <div className="relative mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-[1400px] flex-col overflow-clip rounded-[32px] border border-slate-200 bg-surface/90 shadow-[0_30px_80px_rgba(15,23,42,0.12)]">
+            {!readerOnItsOwn && (
             <header className="flex items-center gap-3 border-b border-white/10 bg-header/95 px-3 py-3 backdrop-blur-md">
               <Button
                 type="button"
@@ -313,6 +320,7 @@ function App() {
               </nav>
               <ReportBugButton />
             </header>
+            )}
 
             <main id="main-content" tabIndex={-1} className="flex-1 bg-page px-6 py-6 focus:outline-none">
               <div className="mx-auto max-w-[1200px]">
@@ -324,7 +332,9 @@ function App() {
           </div>
         </div>
       ) : (
-        <div className="relative mx-auto flex min-h-dvh w-full flex-col bg-surface/40 backdrop-blur-xl">
+        <div className="relative mx-auto flex min-h-dvh w-full flex-col bg-surface/40">
+          {/* No backdrop-filter here: it would make this wrapper the frame for every position: fixed child (the + buttons, full-screen views), pinning them to the page instead of the screen. */}
+          {!readerOnItsOwn && (
           <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/10 bg-header/95 px-3 py-3 backdrop-blur-md">
             <Button
               type="button"
@@ -366,6 +376,7 @@ function App() {
             </nav>
             <ReportBugButton />
           </header>
+          )}
 
           <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1000px] flex-1 px-4 py-5 focus:outline-none sm:px-6 sm:py-6">
             <Suspense fallback={<PageLoading />}>

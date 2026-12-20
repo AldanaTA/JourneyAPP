@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import type { FormEvent } from "react";
 import type { JobFilterRequest } from "@/apis/jobApi";
 import type { JobCategory } from "@/models/Job";
+import { lockBodyScroll } from "@/lib/bodyScrollLock";
 
 const jobCategoryOptions: JobCategory[] = [
   "Caster",
@@ -136,11 +137,10 @@ export function JobFilter({ onApply, initialFilters = null }: JobFilterProps) {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setMenuOpen(false);
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockBodyScroll();
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [menuOpen]);

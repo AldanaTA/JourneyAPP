@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Search, X } from "lucide-react";
-import { getContentSources } from "@/apis/characterApi";
+import { useLinkableSourceIds } from "./useLinkableSourceIds";
 import { filterTraits } from "@/apis/traitApi";
 import type { Trait } from "@/models/Trait";
 import { cn } from "@/lib/utils";
@@ -16,15 +16,9 @@ export function TraitChooser({ sourceId, chosen, onChange, label }: {
   onChange: (traits: { id: string; name: string }[]) => void;
   label: string;
 }) {
-  const [sourceIds, setSourceIds] = useState<string[] | null>(null);
+  const sourceIds = useLinkableSourceIds(sourceId);
   const [search, setSearch] = useState("");
   const [results, setResults] = useState<Trait[]>([]);
-
-  useEffect(() => {
-    getContentSources()
-      .then((sources) => setSourceIds([...new Set([sourceId, ...sources.filter((s) => s.kind !== "campaign").map((s) => s.id)])]))
-      .catch(() => setSourceIds([sourceId]));
-  }, [sourceId]);
 
   useEffect(() => {
     if (!sourceIds || !search.trim()) return;

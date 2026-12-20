@@ -14,6 +14,7 @@ import {
   formatAttackDamage,
   formatCreatureSize,
 } from "./creatureFormatters";
+import { lockBodyScroll } from "@/lib/bodyScrollLock";
 
 interface CreatureDetailsModalProps {
   creature: Creature;
@@ -48,7 +49,8 @@ function AbilityItem({ ability }: { ability: CreatureAbility }) {
           <span key={chip} className="rounded-full bg-slate-900 px-2 py-0.5 text-[0.6875rem] text-slate-300">{chip}</span>
         ))}
       </div>
-      <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-200">{ability.effect}</p>
+      {/* A linked ability may have no text of its own: the trait's or power's below stands. */}
+      {ability.effect && <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-200">{ability.effect}</p>}
 
       {ability.trait && (
         <div className="mt-3 space-y-1.5">
@@ -97,12 +99,11 @@ export function CreatureDetailsModal({ creature, isOpen, onClose }: CreatureDeta
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockBodyScroll();
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen, onClose]);

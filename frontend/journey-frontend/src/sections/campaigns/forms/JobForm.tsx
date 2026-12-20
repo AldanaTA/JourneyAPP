@@ -6,7 +6,7 @@ import { Area, Chips, ContentFormModal, Select, Text } from "./FormKit";
 import { TraitChooser } from "./TraitChooser";
 
 /** Create or edit a job of the content source, with the traits it offers for job points. */
-export default function JobForm({ sourceId, initial, onDone, onClose }: FormProps<Job>) {
+export default function JobForm({ sourceId, initial, onDone, onClose, onCopyFrom }: FormProps<Job>) {
   const [name, setName] = useState(initial?.jobName ?? "");
   const [description, setDescription] = useState(initial?.jobDesc ?? "");
   const [categories, setCategories] = useState<string[]>(initial?.categories ?? []);
@@ -22,6 +22,7 @@ export default function JobForm({ sourceId, initial, onDone, onClose }: FormProp
       name={name}
       onDone={onDone}
       onClose={onClose}
+      onCopyFrom={onCopyFrom as never}
       build={() => {
         if (!name.trim() || !description.trim()) return "A job needs a name and a description";
         if (traits.length === 0) return "A job needs at least one trait";

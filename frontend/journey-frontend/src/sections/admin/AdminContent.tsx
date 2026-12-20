@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import { BookOpen, Briefcase, Package, Skull, Sparkles, UserRound, Wand2 } from "lucide-react";
 import { officialRulesScope } from "@/apis/ruleWritingApi";
-import { getContentSources } from "@/apis/characterApi";
+import { getContentSources } from "@/apis/contentSourceApi";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-import type { ContentSource } from "@/models/Character";
+import type { ContentSource } from "@/models/ContentSource";
 import type { ContentTabKind } from "../campaigns/prep/contentKinds";
 import { inputClass } from "../characters/editor/ui";
 
@@ -31,20 +32,35 @@ const KINDS: { id: Kind; label: string; icon: LucideIcon }[] = [
 export default function AdminContent() {
   const [sources, setSources] = useState<ContentSource[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [sourceId, setSourceId] = useState("");
-  const [kind, setKind] = useState<Kind>("traits");
+  // The source and the kind are in the address (?source=&kind=), so coming back from the rules reader opens them again.
+  const [params, setParams] = useSearchParams();
+  const setParam = (key: string, value: string) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.set(key, value);
+        return next;
+      },
+      { replace: true },
+    );
+  const kindParam = params.get("kind");
+  const kind: Kind = KINDS.find((entry) => entry.id === kindParam)?.id ?? "traits";
+  const setKind = (id: Kind) => setParam("kind", id);
+  const setSourceId = (id: string) => setParam("source", id);
 
   useEffect(() => {
     getContentSources()
       .then((all) => {
         const official = all.filter((s) => s.kind !== "campaign");
         setSources(official);
-        setSourceId((current) => current || (official.find((s) => s.kind === "core") ?? official[0])?.id || "");
       })
       .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Could not load the content sources"));
   }, []);
 
-  const source = sources?.find((s) => s.id === sourceId) ?? null;
+  // The source in the address, else Core (or the first official source).
+  const source =
+    sources?.find((s) => s.id === params.get("source")) ?? sources?.find((s) => s.kind === "core") ?? sources?.[0] ?? null;
+  const sourceId = source?.id ?? "";
 
   return (
     <div className="space-y-4">

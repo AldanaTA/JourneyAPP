@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from "react";
-import { getPower } from "@/apis/characterApi";
+import { getPower } from "@/apis/powerApi";
 import type { EditableField } from "../abilities";
 import { AbilityRow, DetailText, EditAbilityModal, LevelModal } from "../abilities";
 import { applyEdits } from "../applyEdits";

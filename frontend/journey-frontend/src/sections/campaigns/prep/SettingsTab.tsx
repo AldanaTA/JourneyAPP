@@ -11,8 +11,8 @@ import {
   transferOwnership,
   updateCampaign,
 } from "@/apis/campaignApi";
-import { getContentSources } from "@/apis/characterApi";
-import type { ContentSource } from "@/models/Character";
+import { getContentSources } from "@/apis/contentSourceApi";
+import type { ContentSource } from "@/models/ContentSource";
 import { copyText } from "@/lib/copyText";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog, Panel, PrimaryButton, SecondaryButton, TextField } from "../../characters/editor/ui";

@@ -7,7 +7,7 @@ import { orNull } from "./orNull";
 import { TraitChooser } from "./TraitChooser";
 
 /** Create or edit a race of the content source, with its racial traits. */
-export default function RaceForm({ sourceId, initial, onDone, onClose }: FormProps<Race>) {
+export default function RaceForm({ sourceId, initial, onDone, onClose, onCopyFrom }: FormProps<Race>) {
   const [name, setName] = useState(initial?.raceName ?? "");
   const [minSize, setMinSize] = useState<RaceSize | "">(initial?.minRaceSize ?? "M");
   const [maxSize, setMaxSize] = useState<RaceSize | "">(initial?.maxRaceSize ?? "");
@@ -25,6 +25,7 @@ export default function RaceForm({ sourceId, initial, onDone, onClose }: FormPro
       name={name}
       onDone={onDone}
       onClose={onClose}
+      onCopyFrom={onCopyFrom as never}
       build={() => {
         if (!name.trim() || !minSize) return "A race needs a name and a size";
         return {

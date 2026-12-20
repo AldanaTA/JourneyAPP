@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import type { Job } from "../../../../models/Job";
 import { TraitAccordionItem } from "../traits/TraitAccordionItem";
 import { formatJobTraitCount, totalJobPurchaseCost } from "./jobFormatters";
+import { lockBodyScroll } from "@/lib/bodyScrollLock";
 
 interface JobDetailsModalProps {
   job: Job;
@@ -23,12 +24,11 @@ export function JobDetailsModal({ job, isOpen, onClose }: JobDetailsModalProps) 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockBodyScroll();
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen, onClose]);

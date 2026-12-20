@@ -1,5 +1,6 @@
 import { authorizedFetch, errorMessage } from "../auth/session";
 import type { CharacterSheet } from "../models/Character";
+import { apiRequest as request } from "./request";
 
 /** Shapes and calls for /api/v1/campaigns (camelCase responses, snake_case requests). */
 
@@ -132,18 +133,6 @@ export interface ChatPage {
   messages: ChatMessage[];
   nextBefore: string | null;
   unreadCount: number;
-}
-
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await authorizedFetch(path, {
-    ...init,
-    headers: init.body ? { "Content-Type": "application/json", ...init.headers } : init.headers,
-  });
-  if (!response.ok) {
-    throw new Error(await errorMessage(response));
-  }
-  if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
 }
 
 const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });

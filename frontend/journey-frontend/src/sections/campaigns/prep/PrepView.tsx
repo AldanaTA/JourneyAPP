@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense } from "react";
+import { useSearchParams } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import { BookOpen, Briefcase, NotebookPen, Package, ScrollText, Settings, Skull, Sparkles, UserRound, Wand2 } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
@@ -32,7 +33,20 @@ const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
 /** Prep mode: campaign settings, notes, and the campaign's own content, one tab at a time. */
 export default function PrepView() {
   const campaign = useCampaign();
-  const [tab, setTab] = useState<TabId>("settings");
+  // The tab is in the address (?tab=), so coming back from the rules reader opens the same one.
+  const [params, setParams] = useSearchParams();
+  const tabParam = params.get("tab");
+  const tab: TabId = TABS.find((entry) => entry.id === tabParam)?.id ?? "settings";
+  const setTab = (id: TabId) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (id === "settings") next.delete("tab");
+        else next.set("tab", id);
+        return next;
+      },
+      { replace: true },
+    );
   const linkSourceIds = useCampaignSourceIds();
 
   let content;

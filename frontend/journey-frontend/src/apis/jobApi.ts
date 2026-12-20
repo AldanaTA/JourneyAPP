@@ -1,5 +1,6 @@
-import type { JobCategory, JobPage } from "../models/Job";
+import type { Job, JobCategory, JobPage } from "../models/Job";
 import { authorizedFetch } from "../auth/session";
+import { apiRequest } from "./request";
 
 /** Body sent to POST /jobs/filter-by-category; null values are ignored by the backend. */
 export interface JobFilterRequest {
@@ -47,4 +48,9 @@ export function filterJobs(filters: JobFilterRequest, page = 0, size = 15): Prom
     },
     body: JSON.stringify({ ...filters, page, size }),
   });
+}
+
+/** Fetches one job by id. */
+export function getJob(id: string): Promise<Job> {
+  return apiRequest(`/jobs/${encodeURIComponent(id)}`);
 }

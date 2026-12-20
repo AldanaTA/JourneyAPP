@@ -1,11 +1,14 @@
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
-import { Trash2 } from "lucide-react";
+import { Copy, Trash2 } from "lucide-react";
 import type { ContentKind } from "@/apis/campaignApi";
 import { createContent, deleteContent, updateContent } from "@/apis/campaignApi";
 import { NumberInput } from "@/components/NumberInput";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog, Modal, PrimaryButton, SecondaryButton, inputClass } from "../../characters/editor/ui";
+import type { SearchEntities, SearchKind } from "../../compendium/search/searchKinds";
+import { EntityPicker } from "./FormSections";
+import { useLinkableSourceIds } from "./useLinkableSourceIds";
 
 /** What every content form gets. */
 export interface FormProps<T> {
@@ -15,6 +18,11 @@ export interface FormProps<T> {
   initial: T | null;
   onDone: () => void;
   onClose: () => void;
+  /**
+   * Starts the new entry over as a copy of an existing one (official or the source's own). Only offered while
+   * creating; the form is filled from the copy and saving creates a new entry.
+   */
+  onCopyFrom?: (entity: T) => void;
 }
 
 /**
@@ -30,9 +38,11 @@ export function ContentFormModal({
   build,
   onDone,
   onClose,
+  onCopyFrom,
+  tall = false,
   children,
 }: {
-  kind: ContentKind;
+  kind: ContentKind & SearchKind;
   singular: string;
   sourceId: string;
   editingId: string | null;
@@ -41,9 +51,15 @@ export function ContentFormModal({
   build: () => Record<string, unknown> | string;
   onDone: () => void;
   onClose: () => void;
+  /** See {@link FormProps.onCopyFrom}. */
+  onCopyFrom?: (entity: SearchEntities[SearchKind]) => void;
+  /** A fixed height, for forms split into tabs, so switching tabs does not resize the dialog. */
+  tall?: boolean;
   children: ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const copySourceIds = useLinkableSourceIds(sourceId);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -84,6 +100,7 @@ export function ContentFormModal({
       title={editingId ? `Edit ${name || singular}` : `New ${singular}`}
       onClose={onClose}
       wide
+      tall={tall}
       footer={
         <div className="flex w-full items-center justify-between gap-2">
           {editingId ? (
@@ -106,8 +123,34 @@ export function ContentFormModal({
         </div>
       }
     >
+      {!editingId && onCopyFrom && (
+        <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-dashed border-violet-300 bg-violet-50/60 px-3 py-2">
+          <span className="text-sm text-slate-600">Start from an existing {singular}?</span>
+          <button
+            type="button"
+            disabled={!copySourceIds}
+            onClick={() => setCopying(true)}
+            className="flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-violet-700 hover:bg-violet-100 disabled:opacity-50"
+          >
+            <Copy size={15} /> Copy from…
+          </button>
+        </div>
+      )}
       <div className="space-y-3">{children}</div>
       {error && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {copying && copySourceIds && onCopyFrom && (
+        <EntityPicker
+          kind={kind}
+          title={`Copy a ${singular}`}
+          hint="The form is filled in from it; saving makes a new one."
+          sourceIds={copySourceIds}
+          onPick={(entity) => {
+            setCopying(false);
+            onCopyFrom(entity);
+          }}
+          onClose={() => setCopying(false)}
+        />
+      )}
       {confirmDelete && (
         <ConfirmDialog
           title={`Delete ${name || singular}?`}
@@ -178,18 +221,20 @@ export function Select<V extends string>({
   options,
   onChange,
   allowEmpty,
+  disabled = false,
 }: {
   label: string;
   value: V | "";
   options: { value: V; label: string }[];
   onChange: (v: V | "") => void;
   allowEmpty?: string;
+  disabled?: boolean;
 }) {
   const id = useId();
   return (
     <div className="space-y-1">
       <Label id={id}>{label}</Label>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value as V | "")} className={inputClass}>
+      <select id={id} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value as V | "")} className={cn(inputClass, "disabled:opacity-60")}>
         {allowEmpty !== undefined && <option value="">{allowEmpty}</option>}
         {options.map((o) => (
           <option key={o.value} value={o.value}>

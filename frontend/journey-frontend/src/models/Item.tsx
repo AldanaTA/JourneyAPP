@@ -102,6 +102,16 @@ export interface Item {
   baseItem: { id: string; name: string } | null;
   weapon: ItemWeapon | null;
   contentSourceName: string | null;
+  /** For an item with a base: which of the values above come from the base, and the details the item sets itself. */
+  inheritance: ItemInheritance | null;
+}
+
+/** What a derived item inherits (weapon, properties, material) and its own details before the base's are merged in. */
+export interface ItemInheritance {
+  weapon: boolean;
+  weaponProperties: boolean;
+  material: boolean;
+  ownDetails: ItemDetails;
 }
 
 /** A Spring Data page of items. */
