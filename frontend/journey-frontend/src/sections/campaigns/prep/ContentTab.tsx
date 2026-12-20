@@ -37,7 +37,9 @@ export default function ContentTab({
 }) {
   const config = KINDS[kind];
   const Form = FORMS[kind];
-  const [editing, setEditing] = useState<Entry | "new" | null>(null);
+  // The open form: an entry to edit, or null for a new one (possibly filled from a copy). The key remounts the form
+  // when "Copy from…" refills it.
+  const [editing, setEditing] = useState<{ initial: Entry | null; key: number } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const sourceIds = useMemo(() => [sourceId], [sourceId]);
 
@@ -58,19 +60,22 @@ export default function ContentTab({
         key={kind}
         kind={kind}
         sourceIds={sourceIds}
-        onOpen={(entity) => setEditing(entity)}
+        onOpen={(entity) => setEditing({ initial: entity, key: 0 })}
         reloadKey={reloadKey}
         emptyText={emptyText(config.label.toLowerCase())}
       />
 
-      <Fab label={`New ${config.singular}`} onClick={() => setEditing("new")} className={fabClassName} />
+      <Fab label={`New ${config.singular}`} onClick={() => setEditing({ initial: null, key: 0 })} className={fabClassName} />
       <Suspense fallback={null}>
         {editing && (
           <Form
+            key={editing.key}
             sourceId={sourceId}
-            initial={editing === "new" ? null : (editing as never)}
+            initial={editing.initial as never}
             onDone={done}
             onClose={() => setEditing(null)}
+            // A copy has no id, so the form creates a new entry from it.
+            onCopyFrom={(entity: Entry) => setEditing((current) => ({ initial: { ...entity, id: undefined } as never, key: (current?.key ?? 0) + 1 }))}
           />
         )}
       </Suspense>

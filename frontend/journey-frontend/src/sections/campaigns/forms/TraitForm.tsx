@@ -7,7 +7,7 @@ import { Area, Chips, ContentFormModal, Num, Row, Text } from "./FormKit";
 import { orNull } from "./orNull";
 
 /** Create or edit a trait of the content source. */
-export default function TraitForm({ sourceId, initial, onDone, onClose }: FormProps<Trait>) {
+export default function TraitForm({ sourceId, initial, onDone, onClose, onCopyFrom }: FormProps<Trait>) {
   const [name, setName] = useState(initial?.traitName ?? "");
   const [lvl, setLvl] = useState<number | null>(initial?.lvl ?? 1);
   const [cost, setCost] = useState<number | null>(initial?.purchaseCost ?? 10);
@@ -30,6 +30,7 @@ export default function TraitForm({ sourceId, initial, onDone, onClose }: FormPr
       name={name}
       onDone={onDone}
       onClose={onClose}
+      onCopyFrom={onCopyFrom as never}
       build={() => {
         if (!name.trim() || !desc.trim() || !effect.trim()) return "A trait needs a name, a description, and an effect";
         return {

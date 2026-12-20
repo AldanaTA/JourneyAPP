@@ -44,6 +44,7 @@ public class ItemController {
     @PostMapping()
     public ResponseEntity<ItemResponseDto> createItem(@Valid @RequestBody CreateItemRequest request) {
         contentAccess.requireWritableSource(request.content_source_id());
+        requireUsableLinks(request);
         return new ResponseEntity<>(itemService.createItem(request), HttpStatus.CREATED);
     }
 
@@ -82,7 +83,15 @@ public class ItemController {
             @Valid @RequestBody CreateItemRequest request) {
         contentAccess.requireWritable(ContentAccess.Kind.ITEM, id);
         contentAccess.requireWritableSource(request.content_source_id());
+        requireUsableLinks(request);
         return new ResponseEntity<>(itemService.updateItem(id, request), HttpStatus.OK);
+    }
+
+    /** The base item and the material must be official or the campaign's own. */
+    private void requireUsableLinks(CreateItemRequest request) {
+        contentAccess.requireUsable(ContentAccess.Kind.ITEM, request.content_source_id(),
+                java.util.Arrays.asList(request.base_item_id(), request.material_id()),
+                "An item can be based on (or made of) official items or this campaign's own items");
     }
 
     /** Deletes an item that no other item is based on or made of. */

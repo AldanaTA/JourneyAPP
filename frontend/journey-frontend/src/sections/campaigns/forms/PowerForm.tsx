@@ -7,7 +7,7 @@ import { Area, Check, Chips, ContentFormModal, Num, Row, Select, Text } from "./
 import { orNull } from "./orNull";
 
 /** Create or edit a power of the content source. */
-export default function PowerForm({ sourceId, initial, onDone, onClose }: FormProps<Power>) {
+export default function PowerForm({ sourceId, initial, onDone, onClose, onCopyFrom }: FormProps<Power>) {
   const [name, setName] = useState(initial?.name ?? "");
   const [lvl, setLvl] = useState<number | null>(initial?.lvl ?? 1);
   const [type, setType] = useState<PowerType | "">(initial?.type ?? "Utility");
@@ -38,6 +38,7 @@ export default function PowerForm({ sourceId, initial, onDone, onClose }: FormPr
       name={name}
       onDone={onDone}
       onClose={onClose}
+      onCopyFrom={onCopyFrom as never}
       build={() => {
         if (!name.trim() || !type || !effect.trim() || !empower.trim() || !lvlUp.trim()) {
           return "A power needs a name, a type, an effect, an empower effect, and a level-up effect (write None if there is none)";

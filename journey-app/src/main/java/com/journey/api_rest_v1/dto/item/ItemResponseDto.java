@@ -30,13 +30,29 @@ public record ItemResponseDto(
     Material material,
     BaseItem baseItem,
     Weapon weapon,
-    String contentSourceName
+    String contentSourceName,
+    Inheritance inheritance
 ) implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
 
     /** The metal an item is made of, with the bonuses it grants. */
     public record Material(String id, String name, String armorEffect, String weaponEffect) implements Serializable {
+        @Serial
+        private static final long serialVersionUID = 1L;
+    }
+
+    /**
+     * For an item with a base: which parts above come from the base chain rather than the item itself, and the
+     * details the item sets itself (before they are merged over the base's), so an editor can keep inheriting.
+     * Null for an item without a base.
+     */
+    public record Inheritance(
+        boolean weapon,
+        boolean weaponProperties,
+        boolean material,
+        Map<String, Object> ownDetails
+    ) implements Serializable {
         @Serial
         private static final long serialVersionUID = 1L;
     }
