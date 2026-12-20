@@ -324,7 +324,8 @@ function App() {
           </div>
         </div>
       ) : (
-        <div className="relative mx-auto flex min-h-dvh w-full flex-col bg-surface/40 backdrop-blur-xl">
+        <div className="relative mx-auto flex min-h-dvh w-full flex-col bg-surface/40">
+          {/* No backdrop-filter here: it would make this wrapper the frame for every position: fixed child (the + buttons, full-screen views), pinning them to the page instead of the screen. */}
           <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/10 bg-header/95 px-3 py-3 backdrop-blur-md">
             <Button
               type="button"
